@@ -46,7 +46,7 @@ void pLee(Entrada&e){
     if(!st&&--espera<=0){ KPADEnableMpls((KPADChan)canal,unk?WPAD_MPLS_MODE_MPLS_NUNCHUK:WPAD_MPLS_MODE_MPLS_ONLY); espera=90; }
     const KPADBase3D&d=s.mplus.dir; ud={{d.x.x,d.x.y,d.x.z},{d.y.x,d.y.y,d.y.z},{d.z.x,d.z.y,d.z.z}}; ua={s.acc.x,s.acc.y,s.acc.z}; e.mando=true; }
   if(e.mando){ b|=ub; e.nunchuk=unk; e.mplus=ump; e.mx=ux; e.my=uy; e.dir=ud; e.acc=ua; }
-  if(vib>0){ vib--; WPADControlMotor((WPADChan)canal,vib>0?WPAD_MOTOR_RUMBLE:WPAD_MOTOR_STOP); }
+  if(vib>0){ vib--; WPADControlMotor((WPADChan)canal,vib>0?TRUE:FALSE); }
   VPADStatus v; VPADReadError ve; if(VPADRead(VPAD_CHAN_0,&v,1,&ve)>0&&ve==VPAD_READ_SUCCESS){ uint32_t h=v.hold; uint32_t c=0;
     if(h&VPAD_BUTTON_A)c|=B_A; if(h&(VPAD_BUTTON_B|VPAD_BUTTON_ZL))c|=B_B; if(h&VPAD_BUTTON_L)c|=B_A; if(h&VPAD_BUTTON_PLUS)c|=B_MAS; if(h&VPAD_BUTTON_MINUS)c|=B_MENOS; if(h&VPAD_BUTTON_ZR)c|=B_C; if(h&VPAD_BUTTON_R)c|=B_Z; if(h&VPAD_BUTTON_X)c|=B_1; if(h&VPAD_BUTTON_Y)c|=B_2;
     if(h&VPAD_BUTTON_UP)c|=B_ARR; if(h&VPAD_BUTTON_DOWN)c|=B_ABA; if(h&VPAD_BUTTON_LEFT)c|=B_IZQ; if(h&VPAD_BUTTON_RIGHT)c|=B_DER; b|=c;
