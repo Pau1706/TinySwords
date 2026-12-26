@@ -81,7 +81,7 @@ def fuente(n,f,tam,aw):
     for c in LET:
         w=int(ft.getlength(c)+.99); 
         if x+w+5>aw: x=1; y+=h+int(tam*.5)
-        d.text((x+2,y),c,font=ft,fill=255); q.append((x,y,w+4,int(h*.90),ft.getlength(c))); x+=w+6
+        d.text((x+2,y),c,font=ft,fill=255); q.append((x,y,w+4,int(h*.90),ft.getlength(c))); x+=w+6+int(tam*.16)
     im=im.crop((0,0,aw,2**math.ceil(math.log2(y+h)))); a=np.array(im); o=np.full(a.shape+(4,),255,'uint8'); o[...,3]=a; mete(n,Image.fromarray(o),1,0); return q
 CARDO='/usr/share/fonts/truetype/google-fonts/ofl/cardo/Cardo-Bold.ttf'
 FU=[fuente('letra',CARDO,30,512),fuente('titulo',CARDO,72,1024)]

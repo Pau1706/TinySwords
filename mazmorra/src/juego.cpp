@@ -214,7 +214,7 @@ static void juego(float dt){
   // region y zona
   Celda*c=celda(nivel(J.p.y),(int)(J.p.x/3),(int)(J.p.z/3)); if(c&&c->t==T_ESCSUP) c=celda(nivel(J.p.y)-1,(int)(J.p.x/3),(int)(J.p.z/3)); if(c&&c->t&&c->t!=T_HUECO&&c->reg!=J.reg){ J.reg=c->reg; if(!PG.ex[J.reg]){ PG.ex[J.reg]=1; suena("mapa",.35f); } }
   if(J.reg>=0){ int z=regs[J.reg].zona; if(z!=regAct){ static const char*N[]={"Mazmorra del Rey","Cloacas","Cripta de la llama","Bosque muerto","Castillo sin corte"}; if(!J.aire){ regAct=z; cartel=N[z]; tZona=5; } } }
-  bool jf=false; for(auto&e:ene) if(e.jefe&&e.visto&&e.e<D_MUERE&&e.e!=D_QUIETO) jf=true; enJefe=jf; static const char*MU[]={"m_maz","m_clo","m_cri","m_bos","m_cas"}; if(!jf&&regAct>=0) musica(MU[regAct]);
+  bool jf=false; for(auto&e:ene) if(e.jefe&&e.visto&&e.e<D_MUERE&&e.e!=D_QUIETO&&lon(e.p-J.p)<27&&fabsf(e.p.y-J.p.y)<3) jf=true; enJefe=jf; static const char*MU[]={"m_maz","m_clo","m_cri","m_bos","m_cas"}; if(!jf&&regAct>=0) musica(MU[regAct]);
   for(size_t i=0;i<ents.size();i++) if(ents[i].t==E_REY&&PG.ab[i]){ static float tf=0; tf+=dt; if(tf>6){ tf=0; est=FINAL; tEst=0; musica("m_fin"); } } }
 void actualiza(float dt){
   dtG=dt; reloj+=dt; tEst+=dt; tZona=fmaxf(0,tZona-dt); tLetrero=fmaxf(0,tLetrero-dt); tItem=fmaxf(0,tItem-dt); tHerida=fmaxf(0,tHerida-dt*1.4f); fundido=fmaxf(0,fundido-dt*1.3f);
