@@ -15,6 +15,7 @@
 #include <gx2/clear.h>
 #include <gx2/event.h>
 #include <malloc.h>
+#include <coreinit/debug.h>
 #include <string.h>
 #include <vector>
 int gAncho[2]={1280,854},gAlto[2]={720,480};
@@ -23,12 +24,12 @@ struct Tx{GX2Texture t;int s;}; static std::vector<Tx*> tx; static GX2Sampler sm
 static V*din[2]; static int nDin,cual; static const int MAXD=60000;
 static uint32_t U(GX2VertexShader*s,const char*n){ for(uint32_t i=0;i<s->uniformVarCount;i++) if(!strcmp(s->uniformVars[i].name,n)) return s->uniformVars[i].offset; return 0xffffffff; }
 bool gIni(){
-  WHBProcInit(); if(!WHBGfxInit()) return false;
-  if(!WHBGfxLoadGFDShaderGroup(&sh,0,MUNDO_GSH)) return false;
+  WHBProcInit(); OSReport("MZ inicio\n"); if(!WHBGfxInit()){OSReport("MZ gfx mal\n");return false;} OSReport("MZ gfx ok\n");
+  if(!WHBGfxLoadGFDShaderGroup(&sh,0,MUNDO_GSH)){OSReport("MZ shader mal\n");return false;} for(uint32_t i=0;i<sh.vertexShader->uniformVarCount;i++) OSReport("MZ u %s %d\n",sh.vertexShader->uniformVars[i].name,sh.vertexShader->uniformVars[i].offset); for(uint32_t i=0;i<sh.vertexShader->attribVarCount;i++) OSReport("MZ a %s %d\n",sh.vertexShader->attribVars[i].name,sh.vertexShader->attribVars[i].location);
   WHBGfxInitShaderAttribute(&sh,"aPos",0,0,GX2_ATTRIB_FORMAT_FLOAT_32_32_32);
   WHBGfxInitShaderAttribute(&sh,"aUV",0,12,GX2_ATTRIB_FORMAT_FLOAT_32_32);
   WHBGfxInitShaderAttribute(&sh,"aCol",0,20,GX2_ATTRIB_FORMAT_UNORM_8_8_8_8);
-  if(!WHBGfxInitFetchShader(&sh)) return false;
+  if(!WHBGfxInitFetchShader(&sh)){OSReport("MZ fetch mal\n");return false;} OSReport("MZ fetch ok\n");
   oM=U(sh.vertexShader,"uModel");oVP=U(sh.vertexShader,"uVP");oT=U(sh.vertexShader,"uTint");oF=U(sh.vertexShader,"uFog");oL=U(sh.vertexShader,"uLuz");oLC=U(sh.vertexShader,"uLuzC");
   oFC=0; for(uint32_t i=0;i<sh.pixelShader->uniformVarCount;i++) if(!strcmp(sh.pixelShader->uniformVars[i].name,"uFogC")) oFC=sh.pixelShader->uniformVars[i].offset;
   if(oL==0xffffffff) oL=U(sh.vertexShader,"uLuz[0]"); if(oLC==0xffffffff) oLC=U(sh.vertexShader,"uLuzC[0]");
