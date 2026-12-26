@@ -13,6 +13,7 @@
 #include <gx2/state.h>
 #include <gx2/utils.h>
 #include <gx2/clear.h>
+#include <gx2/event.h>
 #include <malloc.h>
 #include <string.h>
 #include <vector>
