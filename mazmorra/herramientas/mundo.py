@@ -17,7 +17,7 @@ def achica(p,n,esc=1.0,suave=0,tinte=None,rep=1):
 mete('blanco',Image.new('RGBA',(8,8),(255,255,255,255)))
 for f in ['Dungeon_Map','Doors_Map','CratesAndBarrels_Map','TEX_Wall_03','TEX_Ground_04','TEX_Decor_02','TEX_Arch_02','TEX_Planks_01','TEX_Rusty_Metal_01','TEX_Metal_01','TEX_Chain_02','TEX_Skull_Wall','TEX_Pillar_01','TEX_Water_01','TEX_Stair_02']: mete(f,Image.open(PSX+f+'.png'))
 S=A+'/sewer/Sewer/Textures/'
-mete('cloaca',achica(S+'brick_modern_01.jpg' if 0 else S+'bricks.jpg',128,.8,tinte=(.85,1,.8))); mete('cemento',achica(S+'concrete_dirty.jpg',128,.75,tinte=(.85,1,.85))); mete('fango',achica(S+'soil_mud.jpg',128,.7,tinte=(.8,1,.75)))
+_b=Image.open(S+'bricks.jpg').convert('RGB'); _b.crop((0,0,_b.width//2,_b.height//2)).save('/tmp/_lad.png'); mete('cloaca',achica('/tmp/_lad.png',128,.8,tinte=(.9,1,.8))); mete('cemento',achica(S+'concrete_dirty.jpg',128,.75,tinte=(.85,1,.85))); mete('fango',achica(S+'soil_mud.jpg',128,.7,tinte=(.8,1,.75)))
 mete('s_Metal',achica(S+'Metal.jpg',64,.8)); mete('s_Pipes',achica(S+'Pipes.png',128,.8)); mete('s_debris_02',achica(S+'debris_02.jpg',128)); mete('s_Trash_01',achica(S+'Trash_01.png',128))
 V=A+'/wiiu/Vegetation/Textures/'
 mete('suelo_b',achica(V+'Ground.png',128,.75,tinte=(.8,.95,.85)))
@@ -80,7 +80,7 @@ def fuente(n,f,tam,aw):
     ft=ImageFont.truetype(f,tam); asc,des=ft.getmetrics(); x=y=1; h=asc+des+3; q=[]; im=Image.new('L',(aw,aw)); d=ImageDraw.Draw(im)
     for c in LET:
         w=int(ft.getlength(c)+.99); 
-        if x+w+5>aw: x=1; y+=h+int(tam*.25)
+        if x+w+5>aw: x=1; y+=h+int(tam*.5)
         d.text((x+2,y),c,font=ft,fill=255); q.append((x,y,w+4,int(h*.90),ft.getlength(c))); x+=w+6
     im=im.crop((0,0,aw,2**math.ceil(math.log2(y+h)))); a=np.array(im); o=np.full(a.shape+(4,),255,'uint8'); o[...,3]=a; mete(n,Image.fromarray(o),1,0); return q
 CARDO='/usr/share/fonts/truetype/google-fonts/ofl/cardo/Cardo-Bold.ttf'
@@ -424,7 +424,7 @@ for r,cs in salas.items():
 # ---------------- luz ----------------
 lib=ctypes.CDLL('/home/claude/work/luz.so'); fp=lambda a:a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
 LA=np.array(luces,'f4'); print('luces',len(LA),'llamas',len(llamas))
-AMB=dict(M=(.235,.210,.225),C=(.170,.245,.265),A=(.215,.250,.180),B=(.40,.52,.70),T=(.255,.195,.185))
+AMB=dict(M=(.235,.210,.225),C=(.170,.245,.265),A=(.30,.34,.25),B=(.40,.52,.70),T=(.255,.195,.185))
 zmap=np.zeros((NH+3,H,W,3),'f4')
 for h in range(NH+3):
     for z in range(H):

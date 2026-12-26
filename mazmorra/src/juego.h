@@ -16,6 +16,6 @@ extern int nNivel(float y);
 bool abierta(int L,int x,int z); float suelo(float x,float z,float y,bool&ok); int nivel(float y); int entCelda(int L,int x,int z);
 void iniJuego(); void nueva(); void actualiza(float dt); void reaparece(bool todos); void pinta(); void suena(const char*n,float vol=1,float ton=1); void suenaEn(const char*n,v3 p,float vol=1,float ton=1); void musica(const char*n); void audioJuego(); void robot(float dt); void di(const char*t); void letr(const char*t,float s=3); float azar(); float azar(float a,float b); void chispas(v3 p,int n,float v,uint32_t col,float s,float g,float t,int m=-1); void guarda(); const char*nombreItem(int i); float explorado(); bool vence(int t); void hacedano(Ene&e,float d,v3 dir); void camposActualiza(); extern std::vector<short> campo; void dano(float d,v3 de,Ene*quien,bool bloqueable=true);
 static inline v3 frente(float y){return V3(sinf(y),0,-cosf(y));} static inline v3 derecha(float y){return V3(cosf(y),0,sinf(y));}
-extern v3 ojo; extern float camYaw,camPit,camRol; extern int robotFoto;
+extern v3 ojo; extern float camYaw,camPit,camRol; extern int robotFoto,robotSalta;
 // acertijos
 void acIni(); void acSemilla(); void acPaso(float dt); void acPinta3D(); void acPintaManos(const M4&Pm,float S,v3 l); void acPintaMapa(); void acTexto(); bool acUsa(int i,bool pul); bool falsa(int L,int x,int z); bool rota(int L,int x,int z); v3 acPose(int i); int acTumba(); void acOlvida(); bool acSala(); extern int juraN;

@@ -222,7 +222,7 @@ void actualiza(float dt){
   for(size_t i=0;i<chis.size();){ Chispa&c=chis[i]; c.t-=dt; c.v.y-=c.g*dt; c.p=c.p+c.v*dt; c.r+=c.vr*dt; if(c.t<=0){chis[i]=chis.back();chis.pop_back();} else i++; }
   if(pPrueba) robot(dt);
   switch(est){
-  case TITULO: musica("m_tit"); { static bool ini=false; if(!ini){ini=true;J.p=V3(60,ALTO,58);} } if(en.p&B_A&&tEst>.6f){ A0=en.dir; suena("altar",.6f); if(en.mplus&&!hayCal){ est=CALIBRA; calPaso=0; tEst=0; } else { est=JUEGO; carga1(); fundido=1; tEst=0; } } if(en.p&B_1&&en.mplus){ est=CALIBRA; calPaso=0; tEst=0; } if((en.p&B_2)&&hayPartida){ hayPartida=false; nueva(); est=JUEGO; fundido=1; } break;
+  case TITULO: musica("m_tit"); { static bool ini=false; if(!ini){ini=true;J.p=V3(60,ALTO,58);} } if(en.p&B_A&&tEst>.6f){ A0=en.dir; suena("altar",.6f); if(en.mplus&&!hayCal){ est=CALIBRA; calPaso=0; tEst=0; } else { est=JUEGO; carga1(); fundido=1; tEst=0; if(!(J.it&1)) di(LORE[0]); } } if(en.p&B_1&&en.mplus){ est=CALIBRA; calPaso=0; tEst=0; } if((en.p&B_2)&&hayPartida){ hayPartida=false; nueva(); est=JUEGO; fundido=1; di(LORE[0]); } break;
   case CALIBRA: if((en.p&B_A)&&tEst>.4f){ muestra[calPaso]=en.dir; macc[calPaso]=en.acc; calPaso++; suena("listo",.6f); pVibra(.15f); tEst=0; if(calPaso==3){ calcula(); est=calVuelve; tEst=0; } } break;
   case JUEGO: juego(dt); if(en.p&B_MAS&&est==JUEGO){ est=PAUSA; tEst=0; } break;
   case PAUSA: if(en.p&(B_MAS|B_A)&&tEst>.2f) est=JUEGO; if(en.p&B_1&&en.mplus){ est=CALIBRA; calVuelve=PAUSA; calPaso=0; tEst=0; } break;

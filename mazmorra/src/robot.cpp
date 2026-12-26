@@ -5,7 +5,7 @@
 #ifndef __WIIU__
 void gFoto(int c,const char*f); void gSalir();
 #endif
-int robotFoto=0; static std::vector<std::vector<std::string>> G; static size_t gi=0; static float esp=0; static bool leido=false; static std::vector<int> ruta; static float atas=0; static v3 pult; static float tT=0;
+int robotFoto=0,robotSalta=0; static std::vector<std::vector<std::string>> G; static size_t gi=0; static float esp=0; static bool leido=false; static std::vector<int> ruta; static float atas=0; static v3 pult; static float tT=0;
 static const int DX[4]={0,1,0,-1},DZ[4]={-1,0,1,0};
 static void lee(){ leido=true; std::string l; for(const char*p=pPrueba;;p++){ if(*p=='\n'||!*p){ std::vector<std::string> v; std::string w; for(char c:l+" "){ if(c==' '||c=='\r'){ if(w.size()) v.push_back(w); w.clear(); } else w+=c; } if(v.size()) G.push_back(v); l.clear(); if(!*p) break; } else l+=*p; } }
 static int cj(){ int L=nivel(J.p.y+.1f); int x=(int)(J.p.x/3),z=(int)(J.p.z/3); Celda*c=celda(L,x,z); if(c&&c->t==T_ESCSUP) L--; return (L*MH+z)*MW+x; }
@@ -38,7 +38,7 @@ void robot(float dt){ if(!leido){ lee(); pTraza("robot: %d ordenes",(int)G.size(
   else if(o=="espera") sig=te>N(1); else if(o=="cierra"){ if(est==TEXTO){ if(tEst>.4f) en.p|=B_A; } else sig=true; }
   else if(o=="pos"){ J.p=V3(N(2)*3+1.5f,N(1)*ALTO,N(3)*3+1.5f); J.yaw=N(4)*PI/180; J.pitch=0; sig=true; }
   else if(o=="da"){ J.it|=(uint32_t)N(1); sig=true; } else if(o=="vida"){ J.vida=N(1); sig=true; } else if(o=="abretodo"){ for(size_t i=0;i<ents.size();i++) if(ents[i].t>=E_PUERTA) PG.ab[i]=1; sig=true; } else if(o=="mapa"){ for(auto&x:PG.ex) x=1; sig=true; }
-  else if(o=="cam"){ mapYaw=N(1); mapPit=N(2); mapDist=N(3); sig=true; } else if(o=="sinmalos"){ ene.clear(); sig=true; }
+  else if(o=="cam"){ mapYaw=N(1); mapPit=N(2); mapDist=N(3); sig=true; } else if(o=="salta"){ robotSalta=(int)N(1); sig=true; } else if(o=="llama"){ J.cargada=true; J.carga=1; sig=true; } else if(o=="sinmalos"){ ene.clear(); sig=true; }
   else if(o=="hoja"){ en.hoja=V3(N(1),N(2),N(3)); sig=te>N(4); } else if(o=="tajo"){ float k=te*N(2); float a=N(1)*PI/180; k=lim(k,0,2)-1; en.hoja=V3(cosf(a)*k*1.6f,sinf(a)*k*1.6f,-.8f); sig=te>2/N(2); }
   else if(o=="botones"){ uint32_t b=(uint32_t)N(1); en.b|=b; if(te<=dt*1.5f) en.p|=b; if(c.size()>4){ en.mx=N(3); en.my=N(4); } sig=te>N(2); }
   else if(o=="ir") { if(est==TEXTO){ if(tEst>.4f) en.p|=B_A; } else if(est==JUEGO&&!pelea(dt)) sig=ve(((int)N(1)*MH+(int)N(3))*MW+(int)N(2),dt)||te>90; }
