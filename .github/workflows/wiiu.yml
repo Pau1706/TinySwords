@@ -1,0 +1,20 @@
+name: Wii U
+on:
+  push:
+    branches: [wiiu-espadas]
+    paths: ['mazmorra/**','.github/workflows/wiiu.yml']
+permissions:
+  contents: read
+jobs:
+  compila:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila
+        run: |
+          /opt/devkitpro/portlibs/wiiu/bin/powerpc-eabi-cmake -S mazmorra -B b -DCMAKE_BUILD_TYPE=Release
+          cmake --build b -j2
+          ls -la b
+      - uses: actions/upload-artifact@v4
+        with: { name: rpx, path: b/*.rpx }
