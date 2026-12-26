@@ -89,4 +89,10 @@ void gSuelto(const V*v,int n){
   vuelca(); V*d=din[cual]+nDin; memcpy(d,v,n*sizeof(V)); GX2Invalidate(GX2_INVALIDATE_MODE_CPU_ATTRIBUTE_BUFFER,d,n*sizeof(V));
   GX2SetAttribBuffer(0,MAXD*sizeof(V),sizeof(V),din[cual]); GX2DrawEx(GX2_PRIMITIVE_MODE_TRIANGLES,n,nDin,1); nDin+=n;
 }
+// Personajes: se suben una vez por fotograma (nueva) y se pintan por grupos con los indices fijos de su malla.
+static int uDin=-1;
+int gSube(const V*v,int nv){ if(nDin+nv>MAXD) return -1; V*d=din[cual]+nDin; memcpy((void*)d,v,nv*sizeof(V)); GX2Invalidate(GX2_INVALIDATE_MODE_CPU_ATTRIBUTE_BUFFER,d,nv*sizeof(V)); int r=nDin; nDin+=(nv+2)/3*3; return r; }
+void gDinamica(const V*v,int nv,const Malla&m,int ini,int n,bool nueva){
+  if(nueva) uDin=gSube(v,nv); if(uDin<0) return; vuelca();
+  GX2SetAttribBuffer(0,MAXD*sizeof(V),sizeof(V),din[cual]); GX2DrawIndexedEx(GX2_PRIMITIVE_MODE_TRIANGLES,n,GX2_INDEX_TYPE_U16,(uint16_t*)m.ib+ini,uDin,1); }
 #endif

@@ -34,4 +34,5 @@ static void sube(int i,const void*d,int n){glBindBuffer(GL_UNIFORM_BUFFER,ub[i])
 static void at(){ if(sv)sube(0,&gv,sizeof gv); if(so)sube(1,&go,sizeof go); if(sp)sube(2,gp,16); sv=so=sp=false; glVertexAttribPointer(0,3,GL_FLOAT,0,24,(void*)0);glVertexAttribPointer(1,2,GL_FLOAT,0,24,(void*)12);glVertexAttribPointer(2,4,GL_UNSIGNED_BYTE,1,24,(void*)20); }
 void gPinta(const Malla&m,int i,int n){ if(n<0)n=(m.ni?m.ni:m.nv)-i; if(n<=0)return; glBindBuffer(GL_ARRAY_BUFFER,m.a);at(); if(m.ni){glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,m.b);glDrawElements(GL_TRIANGLES,n,GL_UNSIGNED_SHORT,(void*)(size_t)(i*2));}else glDrawArrays(GL_TRIANGLES,i,n); }
 void gSuelto(const V*v,int n){ if(n<=0)return; glBindBuffer(GL_ARRAY_BUFFER,vb);glBufferData(GL_ARRAY_BUFFER,n*sizeof(V),v,GL_STREAM_DRAW);at();glDrawArrays(GL_TRIANGLES,0,n); }
+void gDinamica(const V*v,int nv,const Malla&m,int ini,int n,bool nueva){ static GLuint q; if(!q) glGenBuffers(1,&q); glBindBuffer(GL_ARRAY_BUFFER,q); if(nueva) glBufferData(GL_ARRAY_BUFFER,nv*sizeof(V),v,GL_STREAM_DRAW); at(); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,m.b); glDrawElements(GL_TRIANGLES,n,GL_UNSIGNED_SHORT,(void*)(size_t)(ini*2)); }
 #endif

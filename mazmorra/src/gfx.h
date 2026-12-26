@@ -21,4 +21,5 @@ void gModo(int mezcla,bool zprueba,bool zescribe,bool caras,float corte);
 void gTex(int t);
 void gPinta(const Malla&m,int ini=0,int n=-1);
 void gSuelto(const V*v,int n);       // triangulos sueltos, se copian al momento
+void gDinamica(const V*v,int nv,const Malla&ix,int ini,int n,bool nueva); // vertices nuevos con los indices de otra malla
 extern int gAncho[2],gAlto[2];
