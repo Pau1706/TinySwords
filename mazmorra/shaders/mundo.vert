@@ -1,14 +1,16 @@
 #version 330 core
 #extension GL_ARB_separate_shader_objects : enable
+#extension GL_ARB_shading_language_420pack : enable
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec2 aUV;
 layout(location=2) in vec4 aCol;
-uniform mat4 uModel;
-uniform mat4 uVP;
-uniform vec4 uTint;
-uniform vec4 uFog;      // inicio, 1/(fin-inicio), luz ambiente, -
-uniform vec4 uLuz[4];   // xyz, 1/radio^2
-uniform vec4 uLuzC[4];
+layout(std140,binding=1) uniform Vista {
+  mat4 uVP;
+  vec4 uFog;      // inicio, 1/(fin-inicio), luz ambiente, -
+  vec4 uLuz[4];   // xyz, 1/radio^2
+  vec4 uLuzC[4];
+};
+layout(std140,binding=2) uniform Objeto { mat4 uModel; vec4 uTint; };
 layout(location=0) out vec4 vCol;
 layout(location=1) out vec4 vUV;
 void main(){

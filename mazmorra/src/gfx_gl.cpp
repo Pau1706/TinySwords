@@ -8,15 +8,16 @@
 #include <string>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include "gfx_estado.inl"
 int gAncho[2]={1280,854},gAlto[2]={720,480};
-static SDL_Window*w; static GLuint pr,fb[2],ct[2],vao,vb; static GLint uM,uVP,uT,uF,uL,uLC,uFC; static float fc[4]; static bool salir;
+static SDL_Window*w; static GLuint pr,fb[2],ct[2],vao,vb; static GLuint ub[3]; static bool salir;
 static GLuint comp(GLenum t,const char*f){ std::string s; FILE*p=fopen(f,"rb"); char b[4096];size_t n; while((n=fread(b,1,4096,p))>0)s.append(b,n); fclose(p); const char*c=s.c_str(); GLuint q=glCreateShader(t); glShaderSource(q,1,&c,0); glCompileShader(q); GLint ok; glGetShaderiv(q,GL_COMPILE_STATUS,&ok); if(!ok){char l[2000];glGetShaderInfoLog(q,2000,0,l);puts(l);exit(1);} return q; }
 bool gIni(){
   SDL_Init(SDL_INIT_VIDEO); SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,3);SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,3);SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_CORE);
   w=SDL_CreateWindow("t",0,0,64,64,SDL_WINDOW_OPENGL|SDL_WINDOW_HIDDEN); if(!SDL_GL_CreateContext(w)){puts(SDL_GetError());return false;}
   const char*d=getenv("SHADERS"); std::string s=d?d:"shaders"; pr=glCreateProgram(); glAttachShader(pr,comp(GL_VERTEX_SHADER,(s+"/mundo.vert").c_str())); glAttachShader(pr,comp(GL_FRAGMENT_SHADER,(s+"/mundo.frag").c_str())); glLinkProgram(pr); glUseProgram(pr);
-#define L(a) glGetUniformLocation(pr,a)
-  uM=L("uModel");uVP=L("uVP");uT=L("uTint");uF=L("uFog");uL=L("uLuz");uLC=L("uLuzC");uFC=L("uFogC");
+  glGenBuffers(3,ub); for(int i=0;i<3;i++) glBindBufferBase(GL_UNIFORM_BUFFER,i+1,ub[i]);
   glGenFramebuffers(2,fb); for(int i=0;i<2;i++){ GLuint z; glGenTextures(1,&ct[i]); glBindTexture(GL_TEXTURE_2D,ct[i]); glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,gAncho[i],gAlto[i],0,GL_RGBA,GL_UNSIGNED_BYTE,0); glGenRenderbuffers(1,&z); glBindRenderbuffer(GL_RENDERBUFFER,z); glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,gAncho[i],gAlto[i]); glBindFramebuffer(GL_FRAMEBUFFER,fb[i]); glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,ct[i],0); glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,z); }
   glGenVertexArrays(1,&vao); glBindVertexArray(vao); glGenBuffers(1,&vb); for(int i=0;i<3;i++) glEnableVertexAttribArray(i); return true;
 }
@@ -27,13 +28,10 @@ void gPantalla(int c,float r,float g,float b){ glBindFramebuffer(GL_FRAMEBUFFER,
 void gAcaba(int){}
 int gTextura(int W,int H,const uint8_t*p,bool s,bool rep){ GLuint t; glGenTextures(1,&t); glBindTexture(GL_TEXTURE_2D,t); glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,W,H,0,GL_RGBA,GL_UNSIGNED_BYTE,p); GLint f=s?GL_LINEAR:GL_NEAREST,r=rep?GL_REPEAT:GL_CLAMP_TO_EDGE; glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,f);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,f);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,r);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,r); return t; }
 void gMalla(Malla&m,const V*v,int nv,const uint16_t*i,int ni){ m.nv=nv;m.ni=ni; glGenBuffers(1,&m.a); glBindBuffer(GL_ARRAY_BUFFER,m.a); glBufferData(GL_ARRAY_BUFFER,nv*sizeof(V),v,GL_STATIC_DRAW); if(ni){glGenBuffers(1,&m.b); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,m.b); glBufferData(GL_ELEMENT_ARRAY_BUFFER,ni*2,i,GL_STATIC_DRAW);} }
-void gVP(const float*m){glUniformMatrix4fv(uVP,1,0,m);} void gModelo(const float*m){glUniformMatrix4fv(uM,1,0,m);}
-void gTinte(float r,float g,float b,float a){glUniform4f(uT,r,g,b,a);}
-void gNiebla(float i,float f,float a,float r,float g,float b){glUniform4f(uF,i,1/(f-i),a,0);fc[0]=r;fc[1]=g;fc[2]=b;glUniform4fv(uFC,1,fc);}
-void gLuz(int i,float x,float y,float z,float R,float r,float g,float b){glUniform4f(uL+i,x,y,z,1/(R*R));glUniform4f(uLC+i,r,g,b,0);}
-void gModo(int m,bool zp,bool ze,bool ca,float co){ if(zp||ze){glEnable(GL_DEPTH_TEST);glDepthFunc(zp?GL_LEQUAL:GL_ALWAYS);}else glDisable(GL_DEPTH_TEST); glDepthMask(ze); if(ca){glEnable(GL_CULL_FACE);glCullFace(GL_BACK);}else glDisable(GL_CULL_FACE); if(m){glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,m==M_SUMA?GL_ONE:GL_ONE_MINUS_SRC_ALPHA);}else glDisable(GL_BLEND); fc[3]=co;glUniform4fv(uFC,1,fc);}
+void gModo(int m,bool zp,bool ze,bool ca,float co){ if(zp||ze){glEnable(GL_DEPTH_TEST);glDepthFunc(zp?GL_LEQUAL:GL_ALWAYS);}else glDisable(GL_DEPTH_TEST); glDepthMask(ze); if(ca){glEnable(GL_CULL_FACE);glCullFace(GL_BACK);}else glDisable(GL_CULL_FACE); if(m){glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,m==M_SUMA?GL_ONE:GL_ONE_MINUS_SRC_ALPHA);}else glDisable(GL_BLEND); gp[3]=co;sp=true;}
 void gTex(int t){glBindTexture(GL_TEXTURE_2D,t);}
-static void at(){ glVertexAttribPointer(0,3,GL_FLOAT,0,24,(void*)0);glVertexAttribPointer(1,2,GL_FLOAT,0,24,(void*)12);glVertexAttribPointer(2,4,GL_UNSIGNED_BYTE,1,24,(void*)20); }
+static void sube(int i,const void*d,int n){glBindBuffer(GL_UNIFORM_BUFFER,ub[i]);glBufferData(GL_UNIFORM_BUFFER,n,d,GL_STREAM_DRAW);}
+static void at(){ if(sv)sube(0,&gv,sizeof gv); if(so)sube(1,&go,sizeof go); if(sp)sube(2,gp,16); sv=so=sp=false; glVertexAttribPointer(0,3,GL_FLOAT,0,24,(void*)0);glVertexAttribPointer(1,2,GL_FLOAT,0,24,(void*)12);glVertexAttribPointer(2,4,GL_UNSIGNED_BYTE,1,24,(void*)20); }
 void gPinta(const Malla&m,int i,int n){ if(n<0)n=(m.ni?m.ni:m.nv)-i; if(n<=0)return; glBindBuffer(GL_ARRAY_BUFFER,m.a);at(); if(m.ni){glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,m.b);glDrawElements(GL_TRIANGLES,n,GL_UNSIGNED_SHORT,(void*)(size_t)(i*2));}else glDrawArrays(GL_TRIANGLES,i,n); }
 void gSuelto(const V*v,int n){ if(n<=0)return; glBindBuffer(GL_ARRAY_BUFFER,vb);glBufferData(GL_ARRAY_BUFFER,n*sizeof(V),v,GL_STREAM_DRAW);at();glDrawArrays(GL_TRIANGLES,0,n); }
 #endif
