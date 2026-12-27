@@ -2,7 +2,7 @@
 
 Juego casero de batallas 2 vs 2 para Nintendo 3DS, hecho entre amigos.
 
-**Versión 6.3**
+**Versión 6.4**
 
 ## Instalar o actualizar
 
