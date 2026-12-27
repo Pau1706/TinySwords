@@ -171,9 +171,11 @@ def personaje(nombre,fich,clips,tris,alto=None,arma=None,tinte=(1,1,1),paleta=Fa
             if im.size[0] and not os.path.exists(p): im.filepath_raw=p; im.file_format='PNG'; im.save()
     np.savez(f'{OUT}/p_{nombre}.npz',F=G,uv=np.array(uvs,np.float32),col=np.clip(np.array(cols),0,1.2).astype(np.float32),tri=np.array(tr,np.uint16),grupos=np.array(gr,object),clips=np.array(tabla,object))
     print('PJ',nombre,'verts',nV,'tris',len(tr),'frames',len(F),'MB',round(F.shape[0]*nV*6/1e6,2),'alto',round(float(G[0,:,1].max()),2),[ (g[0],g[2]//3) for g in gr])
+GO={'golpe2':(['Hit_Head'],1),'tumba':(['Hit_Knockback'],0)}
 Z={'quieto':(['Zombie_Idle_Loop'],1),'anda':(['Zombie_Walk_Fwd_Loop'],1),'ataca':(['Zombie_Scratch'],1),'golpe':(['Hit_Chest'],1),'muere':(['Death01'],0),'levanta':(['LayToIdle'],0)}
 S={'quieto':(['Sword_Idle'],1),'anda':(['Walk_Loop'],1),'corre':(['Jog_Fwd_Loop'],1),'tajo':(['Sword_Regular_A','Sword_Regular_A_Rec'],1),'reves':(['Sword_Regular_B','Sword_Regular_B_Rec'],1),'golpe':(['Hit_Chest'],1),'guardia':(['Sword_Block'],1),'muere':(['Death01'],0),'aturde':(['Idle_Shield_Break'],1),'mazazo':(['Sword_Attack'],1)}
 B={'quieto':(['Idle_Loop'],1),'anda':(['Walk_Loop'],1),'carga':(['Spell_Simple_Enter','Spell_Simple_Idle_Loop'],1),'lanza':(['Spell_Simple_Shoot'],1),'golpe':(['Hit_Head'],1),'muere':(['Death01'],0)}
+Z.update(GO); S.update(GO); B.update(GO); S['levanta']=B['levanta']=(['LayToIdle'],0)
 K=dict(S); K.update({'combo':(['Sword_Heavy_Combo'],1),'dash':(['Sword_Dash'],1),'habla':(['Idle_Talking_Loop'],1),'lanza':(['OverhandThrow'],1)})
 for i,n in enumerate(['peasant_1','peasant_3','city_dwellers_2']): personaje('zombi%d'%i,PEOPLE+n+'.fbx',Z,1800,tinte=(.72,.85,.66),paleta=True,alto=1.75)
 personaje('bruja',PEOPLE+'peasant_6.fbx',B,1800,tinte=(.75,.6,.9),paleta=True,alto=1.8)

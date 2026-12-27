@@ -20,9 +20,30 @@ def seno(f,s,ph=0):
 def metal(fs,s,d,ruid=.2): t=t_(s); x=sum(np.sin(2*np.pi*f*t+i)*np.exp(-t/(d*(1-.09*i)+.01))/(1+.35*i) for i,f in enumerate(fs)); return x+ruid*filtra(ruido(s),3000)*np.exp(-t/.02)
 # --- efectos ---
 def zum(s,f0,f1,v): t=t_(s); n=ruido(s); e=np.sin(np.pi*np.minimum(1,t/s))**1.6; a=filtra(n,f0,f0*2.2); b=filtra(n,f1,f1*2.2); k=np.sin(np.pi*t/s); return (a*(1-k)+b*k)*e
-guarda('tajo',zum(.26,500,1900,1),.55); guarda('tajoG',zum(.42,220,800,1),.8); guarda('tajoF',zum(.4,350,2400,1)+.5*metal([660,990,1480],.4,.15),.8)
+guarda('tajo',zum(.24,420,1500,1)+.8*zum(.24,140,420,1),.6); guarda('tajoG',zum(.42,220,800,1),.8); guarda('tajoF',zum(.4,350,2400,1)+.5*metal([660,990,1480],.4,.15),.8)
 guarda('choque',eco(metal([523,1187,1933,2741,3907,5200],.7,.16,.7),.7,.25),.85); guarda('parada',eco(metal([880,1320,1980,2970,4400,6200],1.3,.42,.5)+.8*np.pad(filtra(ruido(.08),60,400)*env(int(.08*SR),.001,.03),(0,int(1.3*SR)-int(.08*SR))),1.2,.35),.95)
 guarda('bloquea',eco(filtra(ruido(.3),80,900)*env(int(.3*SR),.001,.05)*2+.5*metal([310,622,1240,2100],.3,.07,.3),.5,.2),.9); guarda('rompeg',eco(filtra(ruido(.6),60,1500)*env(int(.6*SR),.001,.12)+.5*metal([220,415,890],.6,.2),.8,.3),.95)
+# --- golpe: chasquido, mazazo grave, desgarro humedo y un hilo de metal, con algo de sala ---
+def granos(s,dens,lo,hi,d,ini=.008):
+    n=int(s*SR); y=np.zeros(n); t=ini
+    while t<s*.8:
+        k=int(R.uniform(.003,.014)*SR); i=int(t*SR); 
+        if i+k<n: y[i:i+k]+=R.randn(k)*np.hanning(k)*R.uniform(.3,1)*np.exp(-t/d)
+        t+=R.exponential(1/dens)
+    return filtra(y,lo,hi)*1.0
+def golpe(s,f0,f1,dg,peso,hum,hierro,sala):
+    n=int(s*SR); t=np.arange(n)/SR
+    cl=filtra(R.randn(n),2200,9000)*np.exp(-t/.0035)
+    gr=np.tanh(2.2*seno((f0-f1)*np.exp(-t*34)+f1,s))*np.exp(-t/dg)*np.minimum(1,t/.0015)
+    cu=filtra(R.randn(n),90,480)*np.exp(-t/(dg*.55))
+    de=norma(granos(s,170,650,4200,.085),1); fr=np.interp(t,[0,.05,.22,s],[2300,1500,520,380]); ph=R.randn(n); hu=norma(filtra(ph,300,1500)*(.5+.5*np.sign(np.sin(2*np.pi*np.cumsum(38+30*np.exp(-t*6))/SR)))*np.exp(-np.maximum(0,t-.02)/.075)*np.minimum(1,t/.012),1)
+    me=sum(np.sin(2*np.pi*f*R.uniform(.97,1.03)*t)*np.exp(-t/d) for f,d in ((2480,.09),(3710,.07),(5320,.05),(1610,.06)))
+    x=.55*norma(cl,1)+peso*norma(gr,1)+.8*norma(cu,1)+hum*de+hum*.9*hu+hierro*norma(me,1); x=np.tanh(1.5*x)
+    return eco(x,sala,.16,2600,cola=sala*.5)
+for i in range(5): guarda('corte%d'%i,golpe(.42,R.uniform(170,215),R.uniform(50,60),.075,1.0,R.uniform(.62,.85),.16,.5),.95)
+for i in range(2): guarda('corteF%d'%i,golpe(.62,R.uniform(200,240),R.uniform(40,46),.13,1.35,.95,.22,.8),.98)
+t=t_(1.5); b_=np.tanh(2.4*seno(110*np.exp(-t*16)+34,1.5))*np.exp(-t/.34)*np.minimum(1,t/.002); g_=golpe(.7,240,42,.15,1.2,1.1,.3,.5); x=1.2*b_; x[:len(g_)]+=1.1*g_[:len(x)]; ch=norma(granos(1.5,120,500,3200,.32,.05),1)*.5; guarda('critico',eco(np.tanh(1.2*(x+ch)),1.5,.24,2400),.98)
+t=t_(1.5); m_=sum(np.sin(2*np.pi*f*t+f)*np.exp(-t/d)*a for f,d,a in ((392,.7,.8),(1046,.55,1),(1731,.42,.7),(2674,.3,.6),(3920,.2,.45),(5236,.12,.3))); guarda('postura',eco(.9*norma(m_,1)+1.1*np.tanh(2*seno(90*np.exp(-t*14)+38,1.5))*np.exp(-t/.26)+.5*filtra(ruido(1.5),1800,8000)*np.exp(-t/.012),1.6,.34),.95)
 t=t_(.32); guarda('carne',filtra(ruido(.32),70,1100)*env(len(t),.002,.055)+.9*seno(140*np.exp(-t*9)+45,.32)*env(len(t),.002,.08)+.35*filtra(ruido(.32),1500,4000)*env(len(t),.01,.03),.95)
 t=t_(.5); guarda('herida',filtra(ruido(.5),60,700)*env(len(t),.002,.09)+1.0*seno(95*np.exp(-t*5)+38,.5)*env(len(t),.002,.16),.95)
 def voz(s,f,form,asp=.25,mod=None):   # gruñido: sierra con formantes
@@ -43,6 +64,7 @@ def golpes(s,q):
     x=np.zeros(int(s*SR))
     for t0,f,a,d in q: n=int(min(.4,s-t0)*SR); t=np.arange(n)/SR; x[int(t0*SR):int(t0*SR)+n]+=a*(np.sin(2*np.pi*f*t)*np.exp(-t/d)+.8*filtra(R.randn(n),f*1.5,f*7)*np.exp(-t/(d*.6)))
     return x
+guarda('caecuerpo',eco(golpes(.6,[(0,75,1.2,.07),(.05,110,.7,.05),(.16,88,.6,.05)])+.4*filtra(ruido(.6),200,1600)*np.exp(-t_(.6)/.05),.6,.2),.9)
 guarda('madera',golpes(.7,[(0,170,1,.05),(.03,260,.8,.04),(.07,340,.6,.03),(.12,210,.5,.04),(.2,420,.3,.02),(.27,300,.25,.03),(.36,500,.15,.02)]),.9)
 guarda('piedra',eco(golpes(1.4,[(k*.07*R.uniform(.6,1.4),R.uniform(60,190),1/(1+k*.35),.09) for k in range(12)])+filtra(ruido(1.4),40,260)*env(int(1.4*SR),.005,.35)*1.2,1.1,.3),.98)
 guarda('fuego',filtra(ruido(1.1),120,1300)*env(int(1.1*SR),.04,.3)*(1+.5*np.interp(np.arange(int(1.1*SR)),np.arange(0,int(1.1*SR)+400,400),R.rand(int(1.1*SR)//400+2))),.9)
@@ -153,4 +175,4 @@ for i,m in enumerate([78,76,74,69,71,74,73,69,67,71,74,76,74,69,66,62]): p.pon(i
 guarda('m_fin',p.fin(3.4,.5),.55,1)
 pickle.dump(OUT,open(D+'/sonidos.pkl','wb')); print(len(OUT),'sonidos',round(sum(len(x[1])*2 for x in OUT)/1e6,1),'MB')
 for n,x,b in OUT:
-    if b or n in('parada','puerta'): w=wave.open(f'/tmp/s_{n}.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(x.tobytes()); w.close()
+    if b or n in('parada','puerta','corte0','corteF0','critico','postura'): w=wave.open(f'/tmp/s_{n}.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(x.tobytes()); w.close()

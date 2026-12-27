@@ -54,6 +54,9 @@ y,x=np.mgrid[0:64,0:64]; r=np.hypot(x-31.5,y-31.5)/32; g=np.clip(1-r,0,1)**2; me
 y,x=np.mgrid[0:64,0:64]; r=np.hypot(x-31.5,y-31.5); m=(r<26); n=ruido(64,64,8,9); c=np.stack([.80*(.75+.3*n),.86*(.75+.3*n),1.0*(.8+.2*n),np.where(m,1,0)],-1); mete('luna',Image.fromarray((np.clip(c,0,1)*255).astype('uint8')),0,0)
 # mancha/arañazo, chispa y tajo
 g=np.zeros((64,64,4)); y,x=np.mgrid[0:64,0:64]; u=(x-31.5)/32; v=(y-31.5)/32; k=np.clip(1-np.abs(v)*5/(1-np.minimum(1,np.abs(u))+.05),0,1)*(np.abs(u)<1); g[...,:3]=1; g[...,3]=k; mete('tajo',Image.fromarray((g*255).astype('uint8')),1,0)
+rs=np.random.RandomState(6); y,x=np.mgrid[0:64,0:64]; an=np.arctan2(y-31.5,x-31.5); r=np.hypot(x-31.5,y-31.5)/32; k=np.zeros((64,64)); bor=.42+sum(.055*np.sin(an*n+rs.rand()*6) for n in (3,5,7,11)); k[r<bor]=1
+for _ in range(26): a,d,q=rs.rand()*6.28,rs.uniform(.45,.93),rs.uniform(.02,.085); k[np.hypot(x-31.5-32*d*np.cos(a),y-31.5-32*d*np.sin(a))<32*q*(1.2-d*.5)]=1
+mete('sangre',Image.fromarray((np.stack([.75+.25*rs.rand(64,64)]*3+[k],-1)*255).astype('uint8')),0,0)
 # iconos 32x32 x 12
 IC=Image.new('RGBA',(384,32)); d=ImageDraw.Draw(IC)
 def ic(i,f): 
