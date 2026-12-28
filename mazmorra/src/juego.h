@@ -5,7 +5,7 @@ enum Estado{ TITULO, CALIBRA, JUEGO, PAUSA, TEXTO, MUERTO, FINAL };
 enum EEst{ D_DUERME,D_LEVANTA,D_QUIETO,D_VA,D_AVISO,D_ATACA,D_GUARDA,D_GOLPE,D_ATURDE,D_MUERE,D_MUERTO,D_CARGA,D_LANZA,D_TUMBA };
 
 struct Jugador{ v3 p; float yaw,pitch,vy; bool aire; float vida; int vmax; float agu; int frasco,fmax; uint32_t it; float inv; float rt; int rd; float esc,tesc; float carga; bool cargada; float tb; bool bRodo; float beb; float tem; float paso; float salto; v3 vs; v3 ret; float rot; int reg; bool llevaC; float caliz; v3 emb; float borde,tborde; v3 patada; };
-struct Ene{ int t,ent,pj; v3 p; float yaw,vida,vmax; int e; float te; const Clip*c; float ta,va; bool buc; float cd,gang,flash,esc; v3 emp; int golpe; bool jefe,visto,dio; int fase,serie; float tcampo; float post,tpost; v3 bd; float bt,bA,tw; bool crit,muerto; float tbar,vlag,dsum,tsum; int dir; float ang,alt,valt,des,abre; };
+struct Ene{ int t,ent,pj; v3 p; float yaw,vida,vmax; int e; float te; const Clip*c; float ta,va; bool buc; float cd,gang,flash,esc; v3 emp; int golpe; bool jefe,visto,dio; int fase,serie; float tcampo; float post,tpost; v3 bd; float bt,bA,tw; bool crit,muerto; float tbar,vlag,dsum,tsum; int dir; float ang,alt,valt,des,abre; int combo,estilo; float duro; };
 static inline bool vivo(const Ene&e){ return e.e!=D_MUERE&&e.e!=D_MUERTO&&!e.muerto; }
 struct Mancha{ v3 p,n; float s,t,r; }; struct Destello{ v3 p; float a,t,t0,l; uint32_t c; };
 struct Bola{ v3 p,v; float t; bool mia; int dueno; int tipo; };
