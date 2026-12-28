@@ -137,28 +137,68 @@ def personaje(nombre,fich,clips,tris,alto=None,arma=None,tinte=(1,1,1),paleta=Fa
     local=pos[:,None,:]-HH[WI]                              # nV,4,3
     local=np.einsum('vkji,vkj->vki',RR[WI],local)           # al espacio del hueso
     F=[];tabla=[];suelo=pos[:,2].min()
-    mano=[]
+    def pose(q,rec_,aj=None):
+        R={};H={};R0={}
+        for b in orden:
+            n=b.name.lower(); s=sl.get(n); pa=b.parent.name if b.parent else None
+            if s is not None:
+                r=q[s][0]@src[s][0].T; r=r@AL[b.name] if b.name in AL else r; R0[b.name]=r@RT[b.name]
+            else: R0[b.name]=(R0[pa]@RT[pa].T@RT[b.name]) if pa else RT[b.name]
+            R[b.name]=R[pa]@R0[pa].T@R0[b.name] if pa else R0[b.name]     # sigue al padre si a este lo han movido
+            if not pa: H[b.name]=HT[b.name]
+            elif n=='pelvis':
+                d=(q['pelvis'][1]-src['pelvis'][1])*esc
+                if rec_: d[0]=d[1]=0
+                if aj: d=d+np.array(aj['baja'])
+                H[b.name]=HT[b.name]+d
+            else: H[b.name]=H[pa]+R[pa]@RT[pa].T@(HT[b.name]-HT[pa])
+            if aj and n=='spine_01': R[b.name]=aj['tronco']@R[b.name]
+            if aj:
+                for l in 'rl':
+                    m=mano_[l]
+                    if n=='upperarm_'+l:
+                        S=H[b.name]; T_=aj['mano'] if l=='r' else aj['mano']-aj['hoja']*.17*tal; v=T_-S; L1,L2=m['l1'],m['l2']; dd=min(np.linalg.norm(v),(L1+L2)*.985); u=v/np.linalg.norm(v); T_=S+u*dd; ca=(L1*L1+dd*dd-L2*L2)/(2*L1*dd); ca=max(-1,min(1,ca)); po=np.array([-.55 if l=='r' else .55,.15,-1.0]); po-=u*po.dot(u); po/=np.linalg.norm(po); E_=S+u*L1*ca+po*L1*math.sqrt(1-ca*ca); m['E']=E_; m['T']=T_
+                        ch=low['lowerarm_'+l].name; dc=R[b.name]@RT[b.name].T@(HT[ch]-HT[b.name]); R[b.name]=gira(dc,E_-S)@R[b.name]
+                    elif n=='lowerarm_'+l:
+                        ch=low['hand_'+l].name; dc=R[b.name]@RT[b.name].T@(HT[ch]-HT[b.name]); R[b.name]=gira(dc,m['T']-H[b.name])@R[b.name]; m['fd']=(m['T']-H[b.name])
+                    elif n=='hand_'+l:
+                        h_=aj['hoja']; me_=m['fd']-h_*m['fd'].dot(h_); me_=me_/(np.linalg.norm(me_)+1e-9); Bd=np.stack([me_,h_,np.cross(me_,h_)],1); R[b.name]=Bd@m['B'].T@RT[b.name]
+        r_=np.stack([R[b.name] for b in bones]); h_=np.stack([H[b.name] for b in bones])
+        v=np.einsum('vkij,vkj->vki',r_[WI],local)+h_[WI]; return (v*WW[:,:,None]).sum(1)
     for alias,(cs,rec_) in clips.items():
         ini=len(F); dt=0
         for c in cs:
             fr,dt=SRC[c]
-            for q in fr:
-                R={};H={}
-                for b in orden:
-                    s=sl.get(b.name.lower())
-                    if s is not None:
-                        r=q[s][0]@src[s][0].T; r=r@AL[b.name] if b.name in AL else r; R[b.name]=r@RT[b.name]
-                    else: R[b.name]=(R[b.parent.name]@RT[b.parent.name].T@RT[b.name]) if b.parent else RT[b.name]
-                    if not b.parent: H[b.name]=HT[b.name]
-                    elif b.name.lower()=='pelvis':
-                        d=(q['pelvis'][1]-src['pelvis'][1])*esc
-                        if rec_: d[0]=d[1]=0
-                        H[b.name]=HT[b.name]+d
-                    else: H[b.name]=H[b.parent.name]+R[b.parent.name]@RT[b.parent.name].T@(HT[b.name]-HT[b.parent.name])
-                r_=np.stack([R[b.name] for b in bones]); h_=np.stack([H[b.name] for b in bones])
-                v=np.einsum('vkij,vkj->vki',r_[WI],local)+h_[WI]; v=(v*WW[:,:,None]).sum(1)
-                F.append(v)
+            for q in fr: F.append(pose(q,rec_))
         tabla.append((alias,ini,len(F)-ini,dt))
+    if arma:
+        mano_={}; tal=(HT[low['head'].name][2]-suelo)/1.6; ho=HT[low['upperarm_r'].name][2]
+        for l in 'rl':
+            g=lambda *ks:HT[[low[n].name for k in ks for n in low if n.startswith(k+'_'+l)][0]]; ph_=g('hand'); e_=g('index_01')-g('pinky_01','ring_01','middle_01'); e_/=np.linalg.norm(e_); m_=g('middle_01','ring_01','index_01')-ph_; m_/=np.linalg.norm(m_); e_-=m_*e_.dot(m_); e_/=np.linalg.norm(e_)
+            mano_[l]=dict(l1=np.linalg.norm(g('lowerarm')-g('upperarm')),l2=np.linalg.norm(ph_-g('lowerarm')),B=np.stack([m_,e_,np.cross(m_,e_)],1))
+        q0=SRC['Sword_Idle'][0]; ade=np.array([0,-1.,0]); al=mano_['r']['l1']+mano_['r']['l2']
+        def rz(a): c,s=math.cos(a),math.sin(a); return np.array([[c,-s,0],[s,c,0],[0,0,1.]])
+        def rx(a): c,s=math.cos(a),math.sin(a); return np.array([[1.,0,0],[0,c,-s],[0,s,c]])
+        cen=np.array([0,0,ho-.24*tal])
+        su=lambda x:max(0,min(1,x))**2*(3-2*max(0,min(1,x)))
+        for i,te in enumerate((0,180,-90,-45,-135)):      # tajos: hacia donde van vistos por el jugador
+            D3=np.array([math.cos(math.radians(te)),0,math.sin(math.radians(te))]); ini=len(F); dt=.0333
+            for k in range(28):
+                t=k*dt; f0,f1,f2=-118,82,20
+                fi=f0*su(t/.26) if t<.30 else f0+(f1-f0)*((t-.30)/.16)**1.15 if t<.46 else f1 if t<.56 else f1+(f2-f1)*su((t-.56)/.34)
+                fi=math.radians(fi); w=su(t/.2); ho_=math.cos(fi)*ade+math.sin(fi)*D3; ho_=ho_+np.array([0,0,.12]); ho_/=np.linalg.norm(ho_)
+                ma=cen+ade*al*(.62+.22*max(0,math.cos(fi)))+D3*math.sin(fi)*al*.42; 
+                if te==-90 and math.sin(fi)<0: ma=ma+np.array([0,.10*tal,.12*tal])
+                tr=rz(math.sin(fi)*math.cos(math.radians(te))*.55)@rx(-math.sin(fi)*math.sin(math.radians(te))*-.28+.10*w)
+                av=.0 if t<.3 else .16*su((t-.3)/.14)*(1-su((t-.56)/.34))
+                F.append(pose(q0[int(t/ .12)%len(q0)],1,dict(mano=ma,hoja=ho_,tronco=tr,baja=[0,-av*tal,-.05*tal*w])))
+            tabla.append(('a%d'%i,ini,28,dt))
+        for i,al_ in enumerate((0,90,45,135)):            # guardias: angulo de la hoja visto por el jugador
+            ini=len(F); dt=.14
+            for k in range(9):
+                o=math.sin(k/8*2*math.pi); a_=math.radians(al_+2.5*o); ho_=np.array([math.cos(a_)*.95,-.30,math.sin(a_)*.95]); ho_/=np.linalg.norm(ho_); ma=cen+ade*al*.80-np.array([ho_[0],0,ho_[2]])*.36*tal+np.array([0,0,.02*o-.02])
+                F.append(pose(q0[k%len(q0)],1,dict(mano=ma,hoja=ho_,tronco=rx(.06),baja=[0,0,-.03*tal+.01*o])))
+            tabla.append(('g%d'%i,ini,9,dt))
     F=np.array(F); F[:,:,2]-=suelo
     k=(alto/(pos[:,2].max()-suelo)) if alto else 1; F*=k
     G=np.stack([F[:,:,0],F[:,:,2],-F[:,:,1]],-1).astype(np.float32)

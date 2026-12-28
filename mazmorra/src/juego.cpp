@@ -4,7 +4,7 @@
 Estado est=TITULO; float tEst=0,reloj=0,dtG=0; Jugador J; std::vector<Ene> ene; std::vector<Bola> bolas; std::vector<Chispa> chis; Partida PG; std::vector<float> abr; std::vector<int> entEn; Entrada en; bool hayCal=false,hayPartida=false; int calPaso=0;
 v3 hoja={0,.6f,-.8f},hojaF={1,0,0}; float girov=0; bool tajando=false; v3 trazo[12][2]; int nTrazo=0; int cercano=-1; const char*accion=0; int fijado=-1;
 float mapYaw=.6f,mapPit=.95f,mapDist=48; v3 mapPan={0,0,0}; std::string cartel,letrero; float tZona=0,tLetrero=0; int itemNuevo=0; float tItem=0,fundido=1,tHerida=0; int regAct=-1; std::vector<std::string> dialogo; int iDial=0,menuP=0; std::vector<short> campo; v3 ojo; float camYaw=0,camPit=0,camRol=0;
-float congela=0; v3 hojaV={0,.6f,-.8f},hojaFV={1,0,0}; static v3 rebote={0,0,0}; static float engancha=0; std::vector<Mancha> manchas; std::vector<Destello> dest; static float yawIR=0;
+float congela=0; v3 hojaV={0,.6f,-.8f},hojaFV={1,0,0}; static v3 rebote={0,0,0}; static float engancha=0,trabada=0; std::vector<Mancha> manchas; std::vector<Destello> dest; static float yawIR=0;
 static uint32_t sem=12345; float azar(){ sem=sem*1664525u+1013904223u; return (sem>>8)/16777216.f; } float azar(float a,float b){return a+(b-a)*azar();}
 int nivel(float y){ int L=(int)floorf((y+1.2f)/ALTO); return L<0?0:L>=ML?ML-1:L; }
 int entCelda(int L,int x,int z){ return (L<0||x<0||z<0||L>=ML||x>=MW||z>=MH)?-1:entEn[(L*MH+z)*MW+x]; }
@@ -50,7 +50,7 @@ static void estado(Ene&e,int s){ e.e=s; e.te=0; }
 void reaparece(bool todos){ bolas.clear(); manchas.clear(); dest.clear(); congela=0; acOlvida();
   std::vector<Ene> v; for(size_t i=0;i<ents.size();i++){ Ent&q=ents[i]; if(q.t>E_REY) continue; bool jefe=(q.t==E_REY)||(q.p&2); if(jefe&&PG.ab[i]) continue;
     Ene e; memset((void*)&e,0,sizeof e); e.t=q.t; e.ent=i; e.p=V3(q.x*3+1.5f,q.L*ALTO,q.z*3+1.5f); e.jefe=jefe; e.yaw=azar(0,6.28f); e.golpe=-1; e.esc=1; e.visto=false;
-    static const float VI[]={3,5,3,8,34}; e.vmax=VI[q.t]*((q.p&2)?2.0f:1); if(q.p&2) e.esc=q.t==E_ORCO?1.22f:1.1f; e.vida=e.vlag=e.vmax; e.bt=9;
+    static const float VI[]={2,3.6f,2,6.5f,26}; e.vmax=VI[q.t]*((q.p&2)?2.0f:1); if(q.p&2) e.esc=q.t==E_ORCO?1.22f:1.1f; e.vida=e.vlag=e.vmax; e.bt=9;
     static const char*N[]={"zombi0","orco","bruja","elfo","rey"}; char n[16]; strcpy(n,N[q.t]); if(q.t==E_ZOMBI) n[5]='0'+i%3; e.pj=pj(n);
     if(q.t==E_ZOMBI&&(q.p&1)){ e.e=D_DUERME; pon(e,"levanta",false,0); } else { e.e=D_QUIETO; pon(e,"quieto",true); } if(q.t==E_REY) e.yaw=-PI/2; v.push_back(e); }
   ene=v; fijado=-1; }
@@ -65,13 +65,13 @@ static void calcula(){ // elige el convenio en el que la gravedad queda quieta e
   float err[2]; for(int c=0;c<2;c++){ v3 g[3],m=V3(0,0,0); for(int i=0;i<3;i++){ g[i]=c?por(muestra[i],macc[i]):por(tra(muestra[i]),macc[i]); m=m+g[i]*(1/3.f);} err[c]=0; for(int i=0;i<3;i++) err[c]+=lon(g[i]-m); }
   conv=err[1]<err[0]; v3 ex=ejeDe(rel(muestra[0],muestra[1],conv)),ey=ejeDe(rel(muestra[0],muestra[2],conv))*-1.f; ey=nor(ey-ex*dot(ex,ey)); Cb={ex,ey,cruz(ex,ey)}; A0=muestra[0]; hayCal=true; FCal f; memcpy(f.m,"CAL0002",8); f.C=Cb; f.conv=conv; pGuarda("espada.cal",&f,sizeof f); pTraza("calibra conv=%d err=%.2f %.2f",conv,err[0],err[1]); }
 static void embiste(){ // paso corto hacia el enemigo al empezar el tajo
-  v3 f=frente(J.yaw); float m=3.7f; int q=-1; for(size_t i=0;i<ene.size();i++){ Ene&e=ene[i]; if(!vivo(e.e)) continue; v3 v=e.p-J.p; if(fabsf(v.y)>1.5f) continue; v.y=0; float l=lon(v); if(l<m&&dot(nor(v),f)>.7f){m=l;q=i;} } if(q<0||m<1.75f) return; v3 v=ene[q].p-J.p; v.y=0; J.emb=nor(v)*fminf(6.5f,(m-1.5f)*5.5f); }
+  v3 f=frente(J.yaw); float m=3.7f; int q=-1; for(size_t i=0;i<ene.size();i++){ Ene&e=ene[i]; if(!vivo(e)) continue; v3 v=e.p-J.p; if(fabsf(v.y)>1.5f) continue; v.y=0; float l=lon(v); if(l<m&&dot(nor(v),f)>.7f){m=l;q=i;} } if(q<0||m<1.75f) return; v3 v=ene[q].p-J.p; v.y=0; J.emb=nor(v)*fminf(6.5f,(m-1.5f)*5.5f); }
 static void leeHoja(float dt){ v3 ant=hoja; v3 o=hoja,f=hojaF;
   if(en.hayHoja){ o=nor(en.hoja); f=V3(1,0,0); }
   else if(en.mplus&&hayCal){ M3 Q=Cb*rel(A0,en.dir,conv)*tra(Cb); o=nor(por(Q,V3(0,0,-1))); f=nor(por(Q,V3(1,0,0)));
     // el giro del MotionPlus se va yendo; cuando el puntero ve la barra cerca del centro, se corrige solo
     if(en.ir&&fabsf(en.irx)<.35f&&fabsf(o.y)<.45f&&girov<1.5f){ float a=atan2f(o.x,-o.z)+yawIR; yawIR-=lim(angd(a-en.irx*.30f),-.6f,.6f)*lim(dt*1.6f,0,1); } float c=cosf(yawIR),n=sinf(yawIR); auto G=[&](v3 v){ return V3(v.x*c-v.z*n,v.y,v.x*n+v.z*c); }; o=G(o); f=G(f); }
-  else if(en.hayEx){ static v3 s={.25f,.55f,-.8f}; v3 q=nor(V3(.25f+en.ex*1.3f,.35f+en.ey*1.2f,-.75f)); s=nor(mez(s,q,lim(dt*16,0,1))); o=s; f=V3(1,0,0); }
+  else if(en.hayEx){ static v3 s={.25f,.55f,-.8f}; v3 q=J.esc>.1f?(hypotf(en.ex,en.ey)>.35f?nor(V3(en.ex,en.ey,-.3f)):nor(V3(.1f,1,-.3f))):nor(V3(.25f+en.ex*1.3f,.35f+en.ey*1.2f,-.75f)); s=nor(mez(s,q,lim(dt*16,0,1))); o=s; f=V3(1,0,0); }
   else if(en.mando){ // sin MotionPlus: inclinacion por gravedad y tajo al dar una sacudida
     static float tg=9; static int l=1; tg+=dt; float m=lon(en.acc); if(m>2.3f&&tg>.5f){tg=0;l=-l;} if(tg<.32f){ float a=mez(-1.3f*l,1.3f*l,tg/.32f); o=nor(V3(sinf(a),.45f-.8f*tg/.32f,-cosf(a))); } else { v3 g=nor(en.acc); v3 q=nor(V3(.2f+lim(g.x,-1,1)*.8f,.2f+lim(-g.z,-1,1)*.9f,-.8f)); o=nor(mez(hoja,q,lim(dt*8,0,1))); } f=V3(1,0,0); }
   else o=nor(V3(.22f,.62f,-.75f));
@@ -81,7 +81,7 @@ static void leeHoja(float dt){ v3 ant=hoja; v3 o=hoja,f=hojaF;
   if((en.b&B_B)&&J.rt<=0&&!J.aire&&!J.bRodo){ float a=atan2f(hoja.x,fmaxf(.35f,-hoja.z)),b=atan2f(ant.x,fmaxf(.35f,-ant.z)); float va=(a-b)/dt; lateral=mez(lateral,va,.5f); float vy=(hoja.y-ant.y)/dt;
     int d=0; if(fabsf(lateral)>5.5f&&fabsf(lateral)>fabsf(vy)*.7f) d=lateral>0?1:-1; else if(en.p&B_IZQ) d=-1; else if(en.p&B_DER) d=1; if(en.porPad&&fabsf(en.mx)>.8f&&J.tb>.05f) d=en.mx>0?1:-1;
     if(d&&J.agu>.15f){ if(J.llevaC) J.caliz-=.5f; J.rt=.62f; J.rd=d; J.agu-=.28f; J.inv=fmaxf(J.inv,.46f); J.bRodo=true; suena("rueda",.8f); } } else if(!(en.b&B_B)) lateral=0;
-  bool puede=(J.it&1)&&!J.llevaC&&!(en.b&B_B)&&J.esc<.4f&&J.rt<=0&&J.beb<=0; static float reposo=0;
+  trabada=fmaxf(0,trabada-dt); bool puede=trabada<=0&&(J.it&1)&&!J.llevaC&&!(en.b&B_B)&&J.esc<.4f&&J.rt<=0&&J.beb<=0; static float reposo=0;
   if(!tajando){ if(girov>6.2f&&puede){ tajando=true; acum=0; id++; embiste(); suena(J.cargada?"tajoF":"tajo",.7f,azar(.9f,1.1f)); } } else { acum+=girov*dt; if(girov<3.f||!puede){ tajando=false; if(J.cargada&&acum>.7f){ J.cargada=false; J.carga=0; } } }
   J.vs=w; J.salto=acum; (void)reposo;
   // un cambio brusco de sentido es otro tajo
@@ -94,29 +94,34 @@ static void leeHoja(float dt){ v3 ant=hoja; v3 o=hoja,f=hojaF;
   J.rot=(float)id; }
 // ---------- combate ----------
 static void rompe(int i){ PG.ab[i]=1; }
-static void sangra(Ene&e,v3 p,v3 d,int n,float v){ bool rey=e.t==E_REY; float suelo_=e.p.y; for(int i=0;i<n&&chis.size()<420;i++){ Chispa c; c.p=p+V3(azar(-.08f,.08f),azar(-.12f,.12f),azar(-.08f,.08f)); c.v=(nor(d)+V3(azar(-.45f,.45f),azar(-.15f,.65f),azar(-.45f,.45f)))*(v*azar(.35f,1.15f)); c.t=c.t0=azar(.5f,1.1f); c.g=rey?1.5f:10.5f; c.s=azar(0,1)<.15f?azar(.014f,.022f):azar(.005f,.012f); c.r=suelo_; c.vr=0; c.m=-2; if(rey){ c.c[0]=255;c.c[1]=110+(int)azar(0,80);c.c[2]=30; } else { c.c[0]=62+(int)azar(0,34);c.c[1]=3;c.c[2]=5; } c.c[3]=255; chis.push_back(c); }
-  for(int i=0;i<n/7+2;i++) chispas(p,1,.9f,rey?0x201c20c0u:0x260206a8u,.13f,rey?-1:2.5f,.38f,-3); }
+static void brasas(v3 p,v3 d,int n,float v,bool polvo){ for(int i=0;i<n&&chis.size()<420;i++){ Chispa c; c.p=p; c.v=(nor(d)+V3(azar(-.5f,.5f),azar(-.3f,.6f),azar(-.5f,.5f)))*(v*azar(.3f,1.1f)); c.t=c.t0=azar(.18f,.55f); c.g=4.5f; c.s=azar(.0025f,.0075f); c.r=c.vr=0; c.m=-2; c.c[0]=255; c.c[1]=170+(int)azar(0,70); c.c[2]=70+(int)azar(0,120); c.c[3]=255; chis.push_back(c); }
+  if(polvo) for(int i=0;i<4;i++) chispas(p,1,1.1f,0x4a443c90u,.12f,-.4f,.5f,-3); }
 void hacedano(Ene&e,float d,v3 dir,v3 corte,int fu){
   v3 r=derecha(J.yaw),f=frente(J.yaw); float cl=lon(corte); v3 w=cl>.01f?corte*(1/cl):V3(.8f,-.3f,0); v3 cw=r*w.x+V3(0,w.y,0); v3 p=e.p+V3(0,1.22f*e.esc,0)-nor(dir)*.28f;
   bool critico=e.e==D_ATURDE; if(critico){ d=d*1.8f+2.5f; fu=2; } float pm=(e.t==E_ZOMBI?2.4f:e.t==E_ORCO?4.f:e.t==E_BRUJA?2.f:e.t==E_ELFO?5.f:12.f)*(e.jefe&&e.t!=E_REY?1.7f:1); e.post+=fu?3:1; e.tpost=0; bool rota=!critico&&e.post>=pm; if(rota) e.post=0;
   if(e.vida>e.vlag||e.tbar<=0) e.vlag=e.vida; e.vida-=d; e.tbar=3.2f; if(e.tsum<=0) e.dsum=0; e.dsum+=d; e.tsum=1.6f; e.visto=true; e.flash=.05f; bool cae=e.vida<=0;
   // parón, cuerpo doblado hacia donde va el corte, empujon
-  congela=fmaxf(congela,cae?(e.jefe?.30f:.15f):fu==2?.20f:fu||rota?.13f:.075f); e.bd=nor(dir*(w.y<-.75f?-.55f:.55f)+cw*.95f); e.bd.y=0; e.bt=.03f; e.bA=(fu||rota||cae?1.05f:.72f)*(e.jefe?.6f:1)*(e.t==E_REY?.7f:1); e.tw=-w.x*(e.jefe?.5f:.95f); e.emp=dir*(e.jefe?1.6f:fu||cae?6.5f:4.2f);
+  congela=fmaxf(congela,cae?(e.jefe?.30f:.15f):fu==2?.20f:fu||rota?.13f:.075f); e.bd=nor(dir*(w.y<-.75f?-.55f:.55f)+cw*.95f); e.bd.y=0; e.bt=.03f; e.bA=(fu||rota||cae?1.05f:.72f)*(e.jefe?.6f:1)*(e.t==E_REY?.7f:1); e.tw=-w.x*(e.jefe?.5f:.95f); e.emp=dir*(e.jefe?3.2f:fu||cae?7.5f:6.2f)+cw*.8f; e.emp.y=0;
   J.patada=V3(w.x*.030f,w.y*.022f-.008f,-w.x*.045f)*(fu?1.7f:1.f); pVibra(cae||fu?.26f:.13f); aplasta(fu||cae?.5f:.28f);
   Destello z; z.p=p; z.a=atan2f(w.y,w.x); z.t=z.t0=fu?.15f:.10f; z.l=fu?2.6f:1.7f; z.c=e.t==E_REY||J.cargada?0xffc070ffu:0xfff0e4ffu; dest.push_back(z);
-  sangra(e,p,cw*1.1f+dir*.35f,fu||cae?95:52,fu||cae?7.2f:5.4f); if(fu==2) sangra(e,p,dir*-1.f+V3(0,.5f,0),24,3.5f);
+  brasas(p,cw*1.1f+dir*.35f,fu||cae?46:22,fu||cae?9.f:6.5f,true);
   static int nc=0; char n[12]; nc=(nc+1+(int)azar(0,2.5f))%5; strcpy(n,"corte0"); n[5]='0'+nc; if(fu==2) suenaEn("critico",e.p,1.15f,azar(.96f,1.04f)); else if(fu||cae) suenaEn(azar()<.5f?"corteF0":"corteF1",e.p,1.1f,azar(.94f,1.05f)); else suenaEn(n,e.p,1.0f,azar(.93f,1.07f)); if(e.t==E_REY) suenaEn("choque",e.p,.35f,.7f);
   bool zo=e.t==E_ZOMBI; const char*gr=zo?"zgime":"ogime"; float to=e.t==E_BRUJA?1.6f:azar(.9f,1.15f);
-  if(cae){ e.muerto=true; suenaEn(zo?"zmuere":"omuere",e.p,.8f,e.t==E_BRUJA?1.5f:azar(.9f,1.05f)); if(!e.jefe&&(fu||azar()<.55f)){ estado(e,D_TUMBA); pon(e,"tumba",false,1.25f); e.emp=dir*8.5f; e.yaw=atan2f(-dir.x,-dir.z); } else { estado(e,D_MUERE); pon(e,"muere",false,1.35f); }
+  if(cae){ e.muerto=true; suenaEn(zo?"zmuere":"omuere",e.p,.8f,e.t==E_BRUJA?1.5f:azar(.9f,1.05f)); suenaEn("ceniza",e.p,.9f,e.jefe?.7f:1); e.tbar=.5f; e.des=0;
+    if(e.t!=E_REY){ estado(e,D_TUMBA); pon(e,"tumba",false,1.05f); e.emp=dir*7.f+cw*2.6f; e.emp.y=0; e.valt=2.6f+fmaxf(0,w.y)*2.2f; e.yaw=atan2f(-dir.x,-dir.z); } else { estado(e,D_MUERE); pon(e,"aturde",false,.35f); }
     if(e.jefe){ PG.ab[e.ent]=1; letr(e.t==E_REY?"EL REY DESCANSA":"PRESA ABATIDA",5); suena("victoria"); musica("silencio"); } else if(azar()<.16f&&J.frasco<J.fmax){ J.frasco++; letr("+1 frasco",1.5f); } return; }
   if(rota||(fu&&!e.jefe)){ if(rota) suenaEn("postura",e.p,1); if(!e.jefe&&(zo||e.t==E_BRUJA||fu)){ estado(e,D_TUMBA); pon(e,"tumba",false,1.2f); e.emp=dir*7.f; e.yaw=atan2f(-dir.x,-dir.z); } else { estado(e,D_ATURDE); pon(e,"aturde",false,.5f); Destello q=z; q.c=0xffd060ffu; q.l=3.4f; q.t=q.t0=.3f; q.a=PI/2; dest.push_back(q); } suenaEn(gr,e.p,.8f,to); return; }
   if(e.jefe&&(e.e==D_AVISO||e.e==D_ATACA||e.e==D_CARGA)&&fu<2) return; // un jefe no suelta el golpe por un rasguño
-  if(!e.jefe&&e.e==D_ATACA&&e.t!=E_ZOMBI&&!fu) return;
+  
   estado(e,D_GOLPE); pon(e,azar()<.5f&&e.t!=E_REY?"golpe2":"golpe",false,.8f); if(azar()<.6f) suenaEn(gr,e.p,.7f,to); }
-void dano(float d,v3 de,Ene*q,bool blo){ if(J.inv>0||est!=JUEGO) return; v3 a=de-J.p; a.y=0; a=nor(a); float c=dot(a,frente(J.yaw));
-  if(blo&&J.esc>.55f&&c>.25f){ if(J.tesc<.30f){ suena("parada"); pVibra(.3f); chispas(J.p+V3(0,1.3f,0)+frente(J.yaw)*.8f,22,5,0xffe0a0ffu,.05f,6,.5f); if(q){ estado(*q,D_ATURDE); pon(*q,q->t==E_ZOMBI||q->t==E_BRUJA?"golpe":"aturde",false,q->t==E_ZOMBI||q->t==E_BRUJA?.35f:.5f);} J.agu=fminf(1,J.agu+.2f); J.inv=.25f; return; }
-    J.agu-=.16f+d*.05f; suena("bloquea",.9f,azar(.9f,1.1f)); pVibra(.2f); chispas(J.p+V3(0,1.2f,0)+frente(J.yaw)*.8f,8,3,0xffc070ffu,.04f,8,.4f); J.tem=.12f; if(J.agu>0){ J.inv=.3f; return; } J.agu=0; d*=.6f; suena("rompeg"); J.tesc=9; }
-  J.vida-=d; J.inv=.75f; if(J.llevaC) J.caliz-=.35f; tHerida=1; J.tem=.3f; J.beb=0; pVibra(.4f); suena("herida",.9f,azar(.95f,1.05f));
+float anguloHoja(){ return atan2f(hoja.y,hoja.x); }
+void dano(float d,v3 de,Ene*q,bool blo,float ang){ if(J.inv>0||est!=JUEGO) return; v3 a=de-J.p; a.y=0; a=nor(a); float c=dot(a,frente(J.yaw));
+  if(blo&&J.esc>.45f&&c>.1f){ float mag=hypotf(hoja.x,hoja.y),cr=ang>90?PI/2:fabsf(angd((anguloHoja()-ang)*2))/2; bool bien=ang>90||(mag>.38f&&cr>.50f);
+    if(bien){ bool justo=J.tesc<.30f; suena("parada",justo?1:.85f,justo?1.08f:azar(.86f,.96f)); if(!justo) suena("choque",.5f,azar(.8f,.95f)); pVibra(justo?.35f:.22f); congela=justo?.12f:.07f; aplasta(.3f); v3 p=J.p+V3(0,1.35f,0)+frente(J.yaw)*.75f; brasas(p,V3(0,.4f,0),justo?40:22,6,false); Destello z; z.p=p; z.a=ang>90?.6f:ang; z.t=z.t0=.12f; z.l=1.3f; z.c=0xffe8b0ffu; dest.push_back(z); J.patada=V3(azar(-.02f,.02f),-.02f,azar(-.03f,.03f)); rebote=V3(cosf(ang>90?0:ang),sinf(ang>90?0:ang),0)*.35f; J.emb=a*-2.2f; J.inv=.22f;
+      if(q&&ang<90){ q->serie=0; q->abre=justo?1.7f:1.05f; if(q->jefe) q->abre*=.75f; estado(*q,justo&&!q->jefe?D_ATURDE:D_GOLPE); pon(*q,"aturde",false,.8f); q->bd=nor(a); q->bt=0; q->bA=.55f; q->tw=.5f*(cosf(ang)>0?-1:1); q->emp=a*2.2f; q->cd=.5f; } else if(q){ estado(*q,D_GOLPE); pon(*q,"golpe2",false,.8f); q->bd=nor(a); q->bt=0; q->bA=.7f; q->tw=0; q->emp=a*4.5f; }
+      static int en_=0; if(q&&ang<90&&en_<3){ en_++; letr("¡Ahora! Está abierto.",1.2f); } return; }
+    static float av=-9; if(reloj-av>6){ av=reloj; letr("Cruza tu hoja con la suya",1.8f); } suena("rompeg",.7f); }
+  J.vida-=d; J.inv=.75f; J.emb=a*-3.5f; if(J.llevaC) J.caliz-=.35f; tHerida=1; J.tem=.3f; J.beb=0; pVibra(.4f); suena("herida",.9f,azar(.95f,1.05f));
   if(J.vida<=0){ J.vida=0; est=MUERTO; tEst=0; PG.muertes++; musica("silencio"); suena("muerte"); } }
 bool vence(int){return false;}
 void camposActualiza(){ static int ult=-1; int L=nivel(J.p.y),x=(int)(J.p.x/3),z=(int)(J.p.z/3); static float t=0; t-=dtG; int k=(L*MH+z)*MW+x; if(k==ult&&t>0) return; ult=k; t=.5f; campo.assign(cel.size(),-1); static std::vector<int> q; q.clear(); q.push_back(k); campo[k]=0;
@@ -128,12 +133,15 @@ static v3 haciaJ(Ene&e){ // direccion hacia el jugador por el laberinto
   v3 d=J.p-e.p; d.y=0; int L=nivel(e.p.y),x=(int)(e.p.x/3),z=(int)(e.p.z/3); int k=(L*MH+z)*MW+x; Celda*c0=celda(L,x,z); if(c0&&c0->t==T_ESCSUP){ L--; k-=MW*MH; c0=celda(L,x,z);} if(campo[k]<=1&&lon(d)<5) return nor(d);
   if(lon(d)<7&&vision(e.p+V3(0,1,0),J.p+V3(0,1,0))) return nor(d);
   int m=campo[k]<0?999:campo[k]; v3 o=V3(0,0,0); for(int i=0;i<4;i++) for(int l=L-1;l<=L+1;l++){ Celda*c=celda(l,x+DX[i],z+DZ[i]); if(!c||!c->t) continue; int v=campo[(l*MH+z+DZ[i])*MW+x+DX[i]]; if(v>=0&&v<m){ m=v; o=V3((x+DX[i])*3+1.5f,0,(z+DZ[i])*3+1.5f)-V3(e.p.x,0,e.p.z); } } return lon(o)>.01f?nor(o):V3(0,0,0); }
-static void golpea(Ene&e,float alc,float d){ v3 v=J.p-e.p; float dy=v.y; v.y=0; float l=lon(v); if(l<alc*e.esc+.35f&&fabsf(dy)<1.6f&&dot(nor(v),V3(sinf(e.yaw),0,cosf(e.yaw)))>.45f) dano(d,e.p,&e); }
+static void golpea(Ene&e,float alc,float d,float ang=99){ v3 v=J.p-e.p; float dy=v.y; v.y=0; float l=lon(v); if(l<alc*e.esc+.35f&&fabsf(dy)<1.6f&&dot(nor(v),V3(sinf(e.yaw),0,cosf(e.yaw)))>.45f) dano(d,e.p,&e,true,ang); }
 static void lanza(Ene&e,int n,int tipo){ v3 o=e.p+V3(0,1.45f*e.esc,0); for(int i=0;i<n;i++){ Bola b; v3 d=nor(J.p+V3(0,1.15f,0)-o); float a=(i-(n-1)*.5f)*.28f; d=V3(d.x*cosf(a)-d.z*sinf(a),d.y,d.x*sinf(a)+d.z*cosf(a)); b.p=o+d*.7f; b.v=d*(tipo?7.5f:6.f); b.t=5; b.mia=false; b.dueno=&e-&ene[0]; b.tipo=tipo; bolas.push_back(b);} suenaEn("bola",e.p,.9f); }
+static const float ANG[5]={0,PI,-PI/2,-PI/4,-3*PI/4}; static const float GUA[4]={0,PI/2,PI/4,3*PI/4}; static void pon(Ene&,const char*,bool,float);
+static void prepara(Ene&e){ static const char*A[5]={"a0","a1","a2","a3","a4"}; int d=(int)azar(0,4.99f); if(d==e.dir) d=(d+1+(int)azar(0,2.9f))%5; e.dir=d; e.ang=ANG[d]; estado(e,D_AVISO); pon(e,A[d],false,1); suenaEn("aviso",e.p,.7f,e.fase==6?.8f:1); }
+static void cubre(Ene&e){ static const char*G[4]={"g0","g1","g2","g3"}; int g=(int)azar(0,3.99f); if(fabsf(GUA[g]-e.gang)<.01f) g=(g+1)&3; e.gang=GUA[g]; estado(e,D_GUARDA); pon(e,G[g],true,1); }
 static bool enJefe=false; static std::vector<Ene> invoca;
 static void piensa(Ene&e,float dt){
   e.bt+=dt; e.tbar=fmaxf(0,e.tbar-dt); e.tsum=fmaxf(0,e.tsum-dt); e.tpost+=dt; if(e.tpost>4.5f) e.post=fmaxf(0,e.post-dt*1.5f); if(e.tbar<2.6f) e.vlag=mez(e.vlag,e.vida,lim(dt*5,0,1)); e.te+=dt; e.ta+=dt*e.va; e.flash=fmaxf(0,e.flash-dt); float dur=(e.c->n_-1)*e.c->dt; bool fin=e.ta>=dur; if(e.buc){ if(dur>0) while(e.ta>=dur) e.ta-=dur; } else if(fin) e.ta=dur-.0001f;
-  if(e.e==D_MUERTO) return; v3 em=e.emp*dt; e.emp=e.emp*(1-lim(dt*(e.e==D_TUMBA?3.2f:7.5f),0,1)); if(lon(em)>.001f) anda(e.p,em,.4f,true); if(e.e!=D_DUERME) saca(e.p,.42f);
+  if(e.e==D_MUERTO) return; v3 em=e.emp*dt; e.emp=e.emp*(1-lim(dt*(e.e==D_TUMBA?3.2f:7.5f),0,1)); if(e.alt>0||e.valt>0){ e.valt-=9.5f*dt; e.alt+=e.valt*dt; if(e.alt<=0){ e.alt=0; e.valt=0; if(e.muerto) suenaEn("caecuerpo",e.p,.7f,azar(.9f,1.1f)); } } if(lon(em)>.001f) anda(e.p,em,.4f,true); if(e.e!=D_DUERME) saca(e.p,.42f);
   v3 v=J.p-e.p; float dy=fabsf(v.y); v.y=0; float l=lon(v); if(l>26&&e.e<=D_VA&&!e.jefe) return;
   float ay=atan2f(v.x,v.z); auto mira=[&](float w){ float d=angd(ay-e.yaw); e.yaw=angd(e.yaw+lim(d,-w*dt,w*dt)); };
   static const float VEL[]={1.35f,1.9f,1.3f,2.7f,2.0f},ALC[]={1.5f,2.1f,9,2.2f,2.9f},DAN[]={2,3,2,3,3};
@@ -146,31 +154,32 @@ static void piensa(Ene&e,float dt){
     bool ve=dy<1.2f&&vision(e.p+V3(0,1.2f,0),J.p+V3(0,1.2f,0));
     if(e.t==E_BRUJA){ mira(4); if(ve&&l<10&&e.cd<=0){ estado(e,D_CARGA); pon(e,"carga",false,1.4f); suenaEn("cargab",e.p,.8f); break; } v3 d=l<4.5f?nor(v)*-1.f:(l>8||!ve)?haciaJ(e):V3(0,0,0); if(lon(d)>.1f){ pon(e,"anda",true,l<4.5f?-1:1); anda(e.p,d*(VEL[2]*dt),.4f,true);} else pon(e,"quieto",true); if(e.ta<0) e.ta+=dur; break; }
     float al=ALC[e.t]*e.esc; if(ve&&l<al){ mira(5); pon(e,"quieto",true);
-      if(e.cd<=0){ if(!zo&&azar()<(e.jefe?.45f:.55f)&&e.serie<2){ e.serie++; estado(e,D_GUARDA); static const float G[4]={0,PI/2,PI/4,-PI/4}; e.gang=G[(int)azar(0,3.99f)]; pon(e,"guardia",true,.6f); } else { e.serie=0; estado(e,D_AVISO); e.fase=0; int q=0; if(e.t==E_ELFO) q=2; if(e.t==E_REY){ float r=e.vida/e.vmax; q=r<.35f&&azar()<.45f?5:r<.7f&&azar()<.35f?2:azar()<.5f?1:0; } else if(e.t==E_ORCO&&azar()<.35f) q=1; e.fase=q; pon(e,zo?"ataca":q==1?"mazazo":q==5?"combo":"tajo",false,zo?.62f:.16f); suenaEn("aviso",e.p,zo?0:.8f,q==1?.7f:1); } } }
+      if(e.cd<=0){ if(zo){ estado(e,D_AVISO); e.fase=0; pon(e,"ataca",false,.62f); } else if(e.serie<2&&azar()<.62f){ e.serie++; cubre(e); } else { e.serie=0; e.fase=e.t==E_ELFO?1:e.t==E_REY?(e.vida<e.vmax*.4f?2:azar()<.55f?1:0):azar()<.25f?1:0; prepara(e); } } }
     else { v3 d=haciaJ(e); mira(6); if(lon(d)>.01f){ float a=atan2f(d.x,d.z); float g=angd(a-e.yaw); e.yaw=angd(e.yaw+lim(g,-6*dt,6*dt)); }
-      if(e.t==E_REY&&e.cd<=0&&l>5&&ve){ float r=e.vida/e.vmax; if(r<.75f&&azar()<.5f){ estado(e,D_CARGA); pon(e,"lanza",false,.75f); suenaEn("cargab",e.p); break; } if(azar()<.6f){ estado(e,D_AVISO); e.fase=6; pon(e,"dash",false,.2f); suenaEn("aviso",e.p,1,.8f); break; } e.cd=1; }
+      if(e.t==E_REY&&e.cd<=0&&l>5&&ve){ float r=e.vida/e.vmax; if(r<.75f&&azar()<.5f){ estado(e,D_CARGA); pon(e,"lanza",false,.75f); suenaEn("cargab",e.p); break; } if(azar()<.6f){ e.fase=6; prepara(e); break; } e.cd=1; }
       bool corre=(e.t==E_ELFO||e.t==E_REY)&&l>5; pon(e,corre?"corre":"anda",true,zo?1.f:corre?1:1.1f); float vv=VEL[e.t]*(corre?1.6f:1)*e.esc; v3 s=V3(0,0,0); for(auto&o:ene) if(&o!=&e&&o.e<D_MUERE){ v3 q=e.p-o.p; float m=lon(q); if(m<1.1f&&m>.01f) s=s+q*((1.1f-m)/m); } anda(e.p,(d+s)*(vv*dt),.42f,true); }
     if(azar()<dt*.12f) suenaEn(zo?"zgime":"ogime",e.p,.5f,azar(.8f,1.2f)); } break;
-  case D_AVISO:{ mira(e.fase==6?5:2.5f); float t=zo?.02f:e.fase==1?.75f:e.fase==5?.9f:e.fase==6?.7f:e.t==E_ELFO?.45f:.58f; if(e.te>t){ estado(e,D_ATACA); e.dio=false; e.va=zo?.95f:e.fase==5?1.1f:1; if(!zo) suenaEn("tajoG",e.p,.9f); } } break;
-  case D_ATACA:{ float al=ALC[e.t]+.45f,da=DAN[e.t]; if(zo){ if(!e.dio&&e.te>.62f){e.dio=true;suenaEn("tajo",e.p,.5f,.7f);golpea(e,1.7f,da);} if(e.te<.6f) mira(1.5f); }
-    else if(e.fase==5){ static const float T[3]={.45f,1.55f,2.75f}; if(e.serie<3&&e.te>T[e.serie]){ e.serie++; golpea(e,al+.4f,da); suenaEn("tajoG",e.p,.8f,.9f); } mira(2.2f); if(e.te<3) anda(e.p,nor(v)*((l>2?1.6f:0)*dt),.42f,true); }
-    else if(e.fase==6){ if(e.te<.5f){ if(l>1.6f) anda(e.p,V3(sinf(e.yaw),0,cosf(e.yaw))*(11*dt),.42f,true); if(!e.dio&&l<2.6f){ e.dio=true; golpea(e,2.8f,da+1);} } }
-    else { float th=e.fase==1?.42f:.22f; if(e.te<th&&l>1.7f) anda(e.p,V3(sinf(e.yaw),0,cosf(e.yaw))*(3.2f*dt),.42f,true); if(!e.dio&&e.te>th){ e.dio=true; golpea(e,al,da+(e.fase==1)); if(e.fase==1){ pVibra(.1f); suenaEn("piedra",e.p,.4f,1.3f); } } }
-    if(fin&&e.ta>=dur-.01f){ if(e.fase==2){ e.fase=0; estado(e,D_AVISO); pon(e,"reves",false,.22f); e.te=.2f; } else { estado(e,D_VA); e.serie=0; e.cd=azar(.5f,1.3f)*(e.jefe?.7f:1); } } } break;
-  case D_GUARDA: mira(5); if(e.te>2.4f||l>4.5f){ estado(e,D_VA); e.cd=0; } break;
-  case D_TUMBA: if(fin){ if(e.muerto){ e.e=D_MUERE; e.te=fmaxf(0,e.te-.9f); } else if(e.te>1.7f){ estado(e,D_LEVANTA); pon(e,"levanta",false,1.25f); } } if(e.te>.36f&&e.te-dt<=.36f){ suenaEn("caecuerpo",e.p,.9f,azar(.9f,1.1f)); chispas(e.p+V3(0,.15f,0),10,1.6f,0x504840a0u,.22f,.5f,.6f,-3); } break;
-  case D_GOLPE: if(e.te>.44f){ estado(e,D_VA); e.cd=fminf(e.cd,.5f); } break;
+  case D_AVISO:{ mira(e.fase==6?5:3.2f); if(zo){ if(e.te>.02f){ estado(e,D_ATACA); e.dio=false; e.va=.95f; } break; }
+    if(e.ta>.295f) e.ta=.295f; float t=(e.t==E_ELFO?.62f:e.t==E_REY?.66f:.82f)*(e.serie==9?.62f:1)+(e.fase==6?.15f:0); if(e.te>t){ estado(e,D_ATACA); e.dio=false; e.ta=.30f; suenaEn("tajoG",e.p,.9f,azar(.95f,1.1f)); } } break;
+  case D_ATACA:{ float al=ALC[e.t]+.55f,da=DAN[e.t]; if(zo){ if(!e.dio&&e.te>.62f){e.dio=true;suenaEn("tajo",e.p,.5f,.7f);golpea(e,1.7f,da);} if(e.te<.6f) mira(1.5f); if(fin){ estado(e,D_VA); e.cd=azar(.6f,1.3f); } break; }
+    if(e.te<.16f&&l>1.9f) anda(e.p,V3(sinf(e.yaw),0,cosf(e.yaw))*((e.fase==6?17.f:4.2f)*dt),.42f,true);
+    if(!e.dio&&e.te>.095f){ e.dio=true; golpea(e,al,da,e.ang); if(e.e!=D_ATACA) break; }
+    if(e.te>.42f&&(e.fase==1||e.fase==2)){ e.fase--; prepara(e); e.serie=9; break; }
+    if(fin){ estado(e,D_VA); e.serie=0; e.cd=azar(.5f,1.2f)*(e.jefe?.7f:1); } } break;
+  case D_GUARDA: mira(5); if(l>2.6f*e.esc) anda(e.p,nor(v)*(1.2f*dt),.42f,true); if(e.te>(e.t==E_ORCO?1.7f:1.15f)||l>4.8f){ if(l<4&&e.serie<3&&azar()<.4f){ e.serie++; cubre(e); } else { estado(e,D_VA); e.cd=0; e.serie=2; } } break;
+  case D_TUMBA: if(e.muerto){ if(e.te>.40f) e.des+=dt/1.55f; if(e.des>0&&e.des<.9f) for(int k=0;k<3;k++) if(azar()<dt*45){ chispas(e.p+V3(azar(-.4f,.4f),e.alt+azar(.1f,1.4f),azar(-.4f,.4f)),1,.9f,0xffa050ffu,.022f,-1.4f,1.2f); chispas(e.p+V3(azar(-.4f,.4f),e.alt+azar(.1f,1.4f),azar(-.4f,.4f)),1,.5f,0x30282890u,.09f,-.8f,1.1f,-3); } if(e.des>=1) estado(e,D_MUERTO); break; } if(fin){ if(e.te>1.7f){ estado(e,D_LEVANTA); pon(e,"levanta",false,1.25f); } } if(e.te>.36f&&e.te-dt<=.36f){ suenaEn("caecuerpo",e.p,.9f,azar(.9f,1.1f)); chispas(e.p+V3(0,.15f,0),10,1.6f,0x504840a0u,.22f,.5f,.6f,-3); } break;
+  case D_GOLPE: e.abre=fmaxf(0,e.abre-dt); if(e.te>.44f&&e.abre<=0){ estado(e,D_VA); e.cd=fminf(e.cd,.5f); } break;
   case D_ATURDE: if(e.te>2.3f){ estado(e,D_VA); e.cd=.4f; } break;
   case D_CARGA: mira(5); if(e.te>(e.t==E_REY?.85f:1.25f)){ lanza(e,e.t==E_REY?(e.vida<e.vmax*.4f?5:3):1,e.t==E_REY); estado(e,D_LANZA); if(e.t==E_BRUJA) pon(e,"lanza",false); } break;
   case D_LANZA: if(e.te>.7f){ estado(e,D_VA); e.cd=azar(1.4f,2.6f); } break;
-  case D_MUERE: if(e.te>.55f&&e.te-dt<=.55f){ Mancha m; m.p=e.p+V3(0,.016f,0); m.n=V3(0,1,0); m.s=1.15f*e.esc; m.t=30; m.r=azar(0,6); if(e.t!=E_REY) manchas.push_back(m); } if(fin&&e.te>2.2f){ estado(e,D_MUERTO); chispas(e.p+V3(0,.3f,0),14,1.2f,0x303038ffu,.16f,-1,1.6f); } break; }
+  case D_MUERE: if(e.te>1.3f) e.des+=dt/2.6f; if(e.des>0&&e.des<.95f) for(int k=0;k<6;k++) if(azar()<dt*50) chispas(e.p+V3(azar(-.5f,.5f),azar(.1f,2.3f),azar(-.5f,.5f)),1,1.1f,0xff8030ffu,.03f,-1.6f,1.6f); if(e.des>=1){ estado(e,D_MUERTO); } break; }
   if(e.t==E_REY&&e.e<D_MUERE&&e.vida<e.vmax*.5f&&e.tcampo==0){ e.tcampo=1; suena("rugido"); int n=0; for(auto&o:ene) (void)o,n++; for(int s=-1;s<=1;s+=2){ Ene z=e; z.t=E_ZOMBI; z.pj=pj(s<0?"zombi1":"zombi2"); z.p=V3(13*3+1.5f,3*ALTO,5*3+1.5f+s*9); z.vida=z.vmax=2; z.jefe=false; z.esc=1; z.e=D_LEVANTA; z.te=0; z.c=&pers[z.pj].clip("levanta"); z.ta=0; z.va=1; z.buc=false; z.golpe=-1; z.flash=0; z.tcampo=1; invoca.push_back(z);} }
 }
-static void ataca(){ if(!tajando||J.salto<.25f) return; float az=atan2f(hoja.x,fmaxf(.3f,-hoja.z)); int id=(int)J.rot; v3 w=J.vs; float dir=atan2f(w.y,w.x); float da=J.cargada?3:1;
+static void ataca(){ if(!tajando||J.salto<.25f) return; float az=atan2f(hoja.x,fmaxf(.3f,-hoja.z)); int id=(int)J.rot; v3 w=J.vs; float dir=atan2f(w.y,w.x); float da=J.cargada?3:lim(.55f+girov*.055f,.8f,1.6f);
   v3 f=frente(J.yaw),r=derecha(J.yaw);
-  for(auto&e:ene){ if(!vivo(e.e)) continue; if(e.golpe==id) continue; v3 v=e.p-J.p; if(fabsf(v.y)>1.8f) continue; v.y=0; float l=lon(v); if(l>2.55f+(e.esc-1)+(e.t==E_REY?.5f:0)) continue; float a=atan2f(dot(v,r),dot(v,f)); if(fabsf(a)>1.25f||fabsf(angd(a-az))>.42f+.35f/fmaxf(l,.6f)) continue;
+  for(auto&e:ene){ if(!vivo(e)) continue; if(e.golpe==id) continue; v3 v=e.p-J.p; if(fabsf(v.y)>1.8f) continue; v.y=0; float l=lon(v); if(l>2.55f+(e.esc-1)+(e.t==E_REY?.5f:0)) continue; float a=atan2f(dot(v,r),dot(v,f)); if(fabsf(a)>1.25f||fabsf(angd(a-az))>.42f+.35f/fmaxf(l,.6f)) continue;
     e.golpe=id; v3 em=nor(v);
-    if(e.e==D_GUARDA){ float d=fabsf(angd((dir-e.gang)*2))/2; if(d>.62f&&!J.cargada){ suena("choque",1,azar(.9f,1.1f)); pVibra(.25f); chispas(e.p+V3(0,1.3f,0)-em*.5f,16,4,0xffd890ffu,.045f,8,.4f); J.tem=.1f; estado(e,D_AVISO); e.fase=0; pon(e,"tajo",false,.3f); e.te=.15f; tajando=false; rebote=w*(-.055f); if(lon(rebote)>.8f) rebote=nor(rebote)*.8f; congela=.05f; J.patada=V3(-dir*0,.03f,.05f*(w.x>0?1:-1)); Destello z; z.p=e.p+V3(0,1.3f,0)-em*.5f; z.a=dir+PI/2; z.t=z.t0=.12f; z.l=1.2f; z.c=0xffe0a0ffu; dest.push_back(z); continue; } da+=.5f; estado(e,D_VA); }
+    if(e.e==D_GUARDA){ float d=fabsf(angd((dir-e.gang)*2))/2; if(d>.62f&&!J.cargada){ suena("choque",1,azar(.9f,1.1f)); suena("parada",.35f,.75f); pVibra(.25f); brasas(e.p+V3(0,1.3f,0)-em*.5f,em*-1.f,20,5,false); trabada=.42f; e.fase=0; e.serie=9; prepara(e); tajando=false; rebote=w*(-.055f); if(lon(rebote)>.8f) rebote=nor(rebote)*.8f; congela=.05f; J.patada=V3(-dir*0,.03f,.05f*(w.x>0?1:-1)); Destello z; z.p=e.p+V3(0,1.3f,0)-em*.5f; z.a=dir+PI/2; z.t=z.t0=.12f; z.l=1.2f; z.c=0xffe0a0ffu; dest.push_back(z); continue; } da+=.4f; estado(e,D_VA); }
     if(e.e==D_DUERME) da*=2; if((J.it>>I_FUEGO&1)&&J.cargada) da+=1.5f; bool dor=e.e==D_DUERME; hacedano(e,da,em,w,J.cargada||dor); (void)dor; }
   for(auto&b:bolas) if(!b.mia){ v3 v=b.p-(J.p+V3(0,1.3f,0)); if(lon(v)<1.9f&&dot(nor(v),f)>.4f){ b.mia=true; b.v=nor(b.v)*-11.f; if(b.dueno<(int)ene.size()) b.v=nor(ene[b.dueno].p+V3(0,1.2f,0)-b.p)*11.f; suena("parada",.7f,1.3f); chispas(b.p,10,3,0xb0a0ffffu,.05f,0,.4f); } }
   for(auto&b:barr) if(!b.roto&&b.L==nivel(J.p.y)){ v3 v=V3(b.x-J.p.x,0,b.z-J.p.z); if(lon(v)<2.3f&&dot(nor(v),f)>.45f){ b.roto=true; suenaEn("madera",V3(b.x,J.p.y,b.z)); chispas(V3(b.x,J.p.y+.5f,b.z),9,3.5f,0xffffffffu,1,9,1.1f,md("astilla")); if(azar()<.22f&&J.vida<J.vmax){ J.vida=fminf(J.vmax,J.vida+2); letr("Un poco de calor…",1.5f); suena("cura",.6f);} } }
@@ -187,7 +196,7 @@ static void interactua(){ // busca lo que hay delante y lo usa con A
   switch(e.t){
   case E_COFRE: accion="Abrir"; if(pul) abreCofre(cercano,0); break;
   case E_ALTAR: accion="Descansar"; if(pul) descansa(cercano); break;
-  case E_ESPADA: accion="Coger la espada"; if(pul){ PG.ab[cercano]=1; J.it|=1; suena("tesoro"); di("ESPADA DEL ESCUDERO|La espada sigue a tu mano. Tajos anchos: el filo solo muerde si va rápido.|Llévala despacio a un lado y mirarás hacia allí.|A: levantar el escudo. Súbelo justo antes del golpe y dejarás al otro vendido.|B y latigazo a un lado: rodar.|Si un enemigo se cubre, corta en la dirección de la marca."); guarda(); } break;
+  case E_ESPADA: accion="Coger la espada"; if(pul){ PG.ab[cercano]=1; J.it|=1; suena("tesoro"); di("ESPADA DEL ESCUDERO|La espada sigue a tu mano. Tajos anchos: el filo solo muerde si va rápido.|Llévala despacio a un lado y mirarás hacia allí.|Con A te cubres con la propia hoja: crúzala con la suya y quedará abierto.|B y latigazo a un lado: rodar.|Si se cubre él, corta a lo largo de su hoja, nunca contra ella."); guarda(); } break;
   case E_LORE: accion="Leer"; if(pul) di(LORE[0]); break;
   case E_REINA: accion="Escuchar"; if(pul) di("Llegas tarde, escudero. Todos llegamos tarde.|Lo que hay tras esa puerta lleva la cara de mi esposo. No es él.|Cuando caiga, no le pidas perdón. Dale las gracias."); break;
   case E_PUERTAB: accion=(J.it>>I_HUESO&1)?"Encajar el hueso":"Un hueco con forma de hueso"; if(pul){ if(J.it>>I_HUESO&1){ PG.ab[cercano]=1; suena("cofre",.7f,.8f); suena("puerta",1,.7f); guarda(); } else suena("cerrada"); } break;
@@ -207,7 +216,7 @@ static void mueveJ(float dt){
     // como el raton en el LoL: con la hoja en el borde, la vista gira; un tajo rapido no cuenta
     static float quieto=0; if(tajando||girov>3.6f) quieto=.22f; else quieto=fmaxf(0,quieto-dt); float bx=fabsf(hoja.x),alto=lim((fabsf(hoja.y)-.72f)/.18f,0,1); float g=lim((bx-.42f)/.36f,0,1)*(1-alto)*(hoja.x>0?1:-1); if(quieto>0||(en.b&B_B)||en.hayHoja) g=0; J.borde=mez(J.borde,g,lim(dt*(fabsf(g)>fabsf(J.borde)?5.5f:11.f),0,1)); if(fabsf(J.borde)<.01f) J.borde=0;
     float gira=J.borde*(.55f+.45f*fabsf(J.borde))*2.6f+en.giroBot*vg; J.yaw=angd(J.yaw+gira*dt); bool girando=fabsf(gira)>.25f;
-    int q=-1; float m=3.6f; for(size_t i=0;i<ene.size();i++){ Ene&e=ene[i]; if(e.e==D_DUERME||e.e==D_TUMBA||!vivo(e.e)) continue; v3 v=e.p-J.p; if(fabsf(v.y)>1.5f) continue; v.y=0; float l=lon(v); if(l<m&&dot(nor(v),frente(J.yaw))>.55f){m=l;q=i;} }
+    int q=-1; float m=3.6f; for(size_t i=0;i<ene.size();i++){ Ene&e=ene[i]; if(e.e==D_DUERME||e.e==D_TUMBA||!vivo(e)) continue; v3 v=e.p-J.p; if(fabsf(v.y)>1.5f) continue; v.y=0; float l=lon(v); if(l<m&&dot(nor(v),frente(J.yaw))>.55f){m=l;q=i;} }
     if(q>=0&&!girando){ v3 v=ene[q].p-J.p; J.yaw=angd(J.yaw+angd(atan2f(v.x,-v.z)-J.yaw)*lim(dt*3.2f,0,1)); }
     float ob=0; bool ok; v3 ff=frente(J.yaw); float h=suelo(J.p.x+ff.x*2.2f,J.p.z+ff.z*2.2f,J.p.y+.9f,ok); if(ok&&h>J.p.y-3) ob=lim((h-J.p.y)*.14f,-.22f,.22f); J.pitch=mez(J.pitch,ob,lim(dt*3,0,1)); }
   float v=4.7f*(J.esc>.3f?.55f:1)*(J.beb>0?.45f:1); v3 d=frente(J.yaw)*(my*(my<0?.75f:1))+derecha(J.yaw)*(lat*.85f); if(lon(d)>1) d=nor(d);
@@ -223,7 +232,7 @@ static void mueveJ(float dt){
   float mv=hypotf(J.p.x-a0.x,J.p.z-a0.z); if(!J.aire&&J.rt<=0){ J.paso+=mv; if(J.paso>1.55f){ J.paso=0; int z=ce?ce->zona:0; suena(z==Z_B?"pasoT":z==Z_A?"pasoA":"paso",.33f,azar(.9f,1.1f)); } } }
 static void juego(float dt0){
   float dt=congela>0?dt0*.30f:dt0, de=congela>0?dt0*.04f:dt0;
-  PG.tiempo+=dt; J.inv=fmaxf(0,J.inv-dt); J.tem=fmaxf(0,J.tem-dt); if(J.agu<0)J.agu=0; if(J.rt<=0) J.agu=fminf(1,J.agu+dt*(J.esc>.3f?.12f:.34f)); 
+  PG.tiempo+=dt; J.inv=fmaxf(0,J.inv-dt); J.tem=fmaxf(0,J.tem-dt); if(J.agu<0)J.agu=0; if(J.rt<=0) J.agu=fminf(1,J.agu+dt*.34f); 
   if(!(en.b&B_Z)&&(en.p&B_ABA)) J.yaw=angd(J.yaw+PI);
   if(!(en.b&B_Z)&&(en.p&B_ARR)&&J.frasco>0&&J.vida<J.vmax&&J.beb<=0){ J.beb=.95f; suena("bebe",.8f); } if(J.beb>0){ J.beb-=dt; if(J.beb<=0){ J.frasco--; J.vida=fminf(J.vmax,J.vida+5); suena("cura"); } }
   if(en.p&B_MENOS){ A0=en.dir; yawIR=0; letr("Espada recentrada",1.2f); }
@@ -231,10 +240,10 @@ static void juego(float dt0){
   static bool usoA=false; if(en.p&B_A) usoA=cercano>=0; if(!(en.b&B_A)) usoA=false; bool e=(en.b&B_A)&&!usoA&&(J.it&1)&&!J.llevaC&&J.rt<=0&&J.beb<=0; if(e){ if(J.esc<.2f) J.tesc=0; J.esc=fminf(1,J.esc+dt*9); J.tesc+=dt; } else J.esc=fmaxf(0,J.esc-dt*7);
   mueveJ(dt); if(est!=JUEGO) return; leeHoja(dt0); acPaso(dt0); if(est!=JUEGO) return; ataca(); camposActualiza();
   for(size_t i=0;i<ene.size();i++) piensa(ene[i],de); for(auto&z:invoca) ene.push_back(z); invoca.clear();
-  for(auto&e:ene) if(e.e<D_MUERE){ v3 v=J.p-e.p; if(fabsf(v.y)<1.5f){ v.y=0; float l=lon(v),r=.75f*e.esc; if(l<r&&l>.01f&&e.e!=D_DUERME){ anda(J.p,v*((r-l)/l),.38f,false); } } }
+  for(auto&e:ene) if(vivo(e)&&e.e!=D_TUMBA){ v3 v=J.p-e.p; if(fabsf(v.y)<1.5f){ v.y=0; float l=lon(v),r=.75f*e.esc; if(l<r&&l>.01f&&e.e!=D_DUERME){ anda(J.p,v*((r-l)/l),.38f,false); } } }
   for(size_t i=0;i<bolas.size();){ Bola&b=bolas[i]; b.t-=dt; b.p=b.p+b.v*dt; bool f=b.t<=0; int L=(int)floorf(b.p.y/ALTO); Celda*c=celda(L,(int)floorf(b.p.x/3),(int)floorf(b.p.z/3)); if(!c||!c->t||!abierta(L,(int)(b.p.x/3),(int)(b.p.z/3))||b.p.y-L*ALTO>3.4f){ f=true; if(b.tipo==2&&c&&c->cierre==C_ZARZA){ int q=entCelda(L,(int)(b.p.x/3),(int)(b.p.z/3)); if(q>=0){ PG.ab[q]=1; suenaEn("fuego",b.p); chispas(b.p,40,2,0xff8020ffu,.3f,-3,1.4f);} } }
-    if(!b.mia){ v3 v=b.p-(J.p+V3(0,1.1f,0)); if(lon(v)<.65f){ f=true; if(J.esc>.55f&&J.tesc<.3f&&dot(nor(v*1.f-V3(0,v.y,0)),frente(J.yaw))>.2f){ f=false; b.mia=true; b.v=b.dueno<(int)ene.size()?nor(ene[b.dueno].p+V3(0,1.2f,0)-b.p)*12.f:b.v*-1.6f; b.t=4; suena("parada"); pVibra(.3f);} else dano(2,b.p,0); } }
-    else for(auto&e:ene){ if(!vivo(e.e)) continue; v3 v=b.p-(e.p+V3(0,1.1f*e.esc,0)); v.y*=.6f; if(lon(v)<(b.tipo==2?1.0f:.75f)){ if(e.golpe==9000+(int)J.rot) continue; e.golpe=9000+(int)J.rot; hacedano(e,b.tipo==2?2:3,nor(V3(b.v.x,0,b.v.z)),V3(0,-1,0),1); if(b.tipo!=2) f=true; break; } }
+    if(!b.mia){ v3 v=b.p-(J.p+V3(0,1.1f,0)); if(lon(v)<.65f){ f=true; if(J.esc>.45f&&dot(nor(v*1.f-V3(0,v.y,0)),frente(J.yaw))>.2f){ f=false; b.mia=true; b.v=b.dueno<(int)ene.size()?nor(ene[b.dueno].p+V3(0,1.2f,0)-b.p)*12.f:b.v*-1.6f; b.t=4; suena("parada"); pVibra(.3f);} else dano(2,b.p,0); } }
+    else for(auto&e:ene){ if(!vivo(e)) continue; v3 v=b.p-(e.p+V3(0,1.1f*e.esc,0)); v.y*=.6f; if(lon(v)<(b.tipo==2?1.0f:.75f)){ if(e.golpe==9000+(int)J.rot) continue; e.golpe=9000+(int)J.rot; hacedano(e,b.tipo==2?2:3,nor(V3(b.v.x,0,b.v.z)),V3(0,-1,0),1); if(b.tipo!=2) f=true; break; } }
     if(azar()<dt*40) chispas(b.p,1,.5f,b.tipo==2?0xff7020ffu:b.tipo?0xff4030ffu:0x9070ffffu,.12f,-.5f,.5f);
     if(f){ chispas(b.p,14,2.5f,b.tipo==2?0xff8030ffu:0xa080ffffu,.09f,0,.5f); suenaEn("puf",b.p,.6f); bolas[i]=bolas.back(); bolas.pop_back(); } else i++; }
   // pinchos
@@ -242,7 +251,7 @@ static void juego(float dt0){
   // region y zona
   Celda*c=celda(nivel(J.p.y),(int)(J.p.x/3),(int)(J.p.z/3)); if(c&&c->t==T_ESCSUP) c=celda(nivel(J.p.y)-1,(int)(J.p.x/3),(int)(J.p.z/3)); if(c&&c->t&&c->t!=T_HUECO&&c->reg!=J.reg){ J.reg=c->reg; if(!PG.ex[J.reg]){ PG.ex[J.reg]=1; suena("mapa",.35f); } }
   if(J.reg>=0){ int z=regs[J.reg].zona; if(z!=regAct){ static const char*N[]={"Mazmorra del Rey","Cloacas","Cripta de la llama","Bosque muerto","Castillo sin corte"}; if(!J.aire){ regAct=z; cartel=N[z]; tZona=5; } } }
-  bool jf=false; for(auto&e:ene) if(e.jefe&&e.visto&&vivo(e.e)&&e.e!=D_QUIETO&&lon(e.p-J.p)<27&&fabsf(e.p.y-J.p.y)<3) jf=true; enJefe=jf; static const char*MU[]={"m_maz","m_clo","m_cri","m_bos","m_cas"}; if(!jf&&regAct>=0) musica(MU[regAct]);
+  bool jf=false; for(auto&e:ene) if(e.jefe&&e.visto&&vivo(e)&&e.e!=D_QUIETO&&lon(e.p-J.p)<27&&fabsf(e.p.y-J.p.y)<3) jf=true; enJefe=jf; static const char*MU[]={"m_maz","m_clo","m_cri","m_bos","m_cas"}; if(!jf&&regAct>=0) musica(MU[regAct]);
   for(size_t i=0;i<ents.size();i++) if(ents[i].t==E_REY&&PG.ab[i]){ static float tf=0; tf+=dt; if(tf>6){ tf=0; est=FINAL; tEst=0; musica("m_fin"); } } }
 void actualiza(float dt){
   congela=fmaxf(0,congela-dt); for(size_t i=0;i<dest.size();){ dest[i].t-=dt; if(dest[i].t<=0){dest[i]=dest.back();dest.pop_back();} else i++; } for(size_t i=0;i<manchas.size();){ manchas[i].t-=dt; if(manchas[i].t<=0){manchas[i]=manchas.back();manchas.pop_back();} else i++; } while(manchas.size()>70) manchas.erase(manchas.begin()); J.patada=J.patada*(1-lim(dt*(congela>0?2.f:13.f),0,1));
