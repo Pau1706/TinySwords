@@ -1,5 +1,6 @@
 #ifdef __WIIU__
 #include "plat.h"
+#include "mpls.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -33,19 +34,20 @@ void pVibra(float s){ int v=(int)(s*60); if(v>vib) vib=v; }
 void pRecentra(){}
 void pLee(Entrada&e){
   uint32_t b=0; e.mx=e.my=0; e.hayEx=false; e.mando=e.nunchuk=e.mplus=e.porPad=false; e.ir=false; e.giroBot=0; e.px=e.py=e.pz=0;
-  static int canal=0,espera=0;
+  static int canal=0;
   KPADStatus k[8]; KPADError er=KPAD_ERROR_OK; int n=0;
   for(int c=0;c<4&&n<=0;c++){ int q=(canal+c)&3; WPADExtensionType t; if(WPADProbe((WPADChan)q,&t)!=0) continue; if(t==WPAD_EXT_PRO_CONTROLLER) continue; n=KPADReadEx((KPADChan)q,k,8,&er); if(n>0||er==KPAD_ERROR_NO_SAMPLES){ canal=q; if(n<=0){ static KPADStatus ul; k[0]=ul; e.mando=true; break; } } }
-  static uint32_t ub; static float ux,uy; static M3 ud=id3(); static v3 ua={0,0,0}; static bool unk,ump;
+  static uint32_t ub; static float ux,uy; static M3 ud=id3(); static v3 ua={0,0,0}; static bool unk,ump; bool mpN=false;
   if(n>0){ const KPADStatus&s=k[0]; uint32_t h=s.hold; ub=0;
-    int x=s.extensionType; unk=(x==WPAD_EXT_NUNCHUK||x==WPAD_EXT_MPLUS_NUNCHUK);
+    int x=s.extensionType; static Mpls mp[4]; int st=KPADGetMplsStatus((KPADChan)canal); int orden=mp[canal].paso(st,x==WPAD_EXT_NUNCHUK?1:x==WPAD_EXT_MPLUS_NUNCHUK?6:0); unk=mp[canal].nun; e.ext=x; e.modo=st;
     if(h&WPAD_BUTTON_A)ub|=B_A; if(h&WPAD_BUTTON_B)ub|=B_B; if(h&WPAD_BUTTON_PLUS)ub|=B_MAS; if(h&WPAD_BUTTON_MINUS)ub|=B_MENOS; if(h&WPAD_BUTTON_1)ub|=B_1; if(h&WPAD_BUTTON_2)ub|=B_2;
     if(h&WPAD_BUTTON_UP)ub|=B_ARR; if(h&WPAD_BUTTON_DOWN)ub|=B_ABA; if(h&WPAD_BUTTON_LEFT)ub|=B_IZQ; if(h&WPAD_BUTTON_RIGHT)ub|=B_DER;
-    ux=uy=0; if(unk){ uint32_t q=s.nunchuk.hold|h; if(q&WPAD_BUTTON_Z)ub|=B_Z; if(q&WPAD_BUTTON_C)ub|=B_C; ux=s.nunchuk.stick.x; uy=s.nunchuk.stick.y; }
-    int st=KPADGetMplsStatus((KPADChan)canal); ump=st!=0;
-    if(!st&&--espera<=0){ KPADEnableMpls((KPADChan)canal,unk?WPAD_MPLS_MODE_MPLS_NUNCHUK:WPAD_MPLS_MODE_MPLS_ONLY); espera=90; }
+    if(x==WPAD_EXT_NUNCHUK||x==WPAD_EXT_MPLUS_NUNCHUK){ ux=uy=0; uint32_t q=s.nunchuk.hold|h; if(q&WPAD_BUTTON_Z)ub|=B_Z; if(q&WPAD_BUTTON_C)ub|=B_C; ux=s.nunchuk.stick.x; uy=s.nunchuk.stick.y; }
+    if(!unk) ux=uy=0;
+    static bool antesMp=false; if(st&&!antesMp) mpN=true; antesMp=st!=0; ump=st!=0;
+    if(orden==MP_APAGA) KPADDisableMpls((KPADChan)canal); else if(orden) KPADEnableMpls((KPADChan)canal,orden==MP_NUN?WPAD_MPLS_MODE_MPLS_NUNCHUK:WPAD_MPLS_MODE_MPLS_ONLY);
     const KPADBase3D&d=s.mplus.dir; ud={{d.x.x,d.x.y,d.x.z},{d.y.x,d.y.y,d.y.z},{d.z.x,d.z.y,d.z.z}}; ua={s.acc.x,s.acc.y,s.acc.z}; e.mando=true; e.ir=s.posValid>0; e.irx=s.pos.x; e.iry=s.pos.y; }
-  if(e.mando){ b|=ub; e.nunchuk=unk; e.mplus=ump; e.mx=ux; e.my=uy; e.dir=ud; e.acc=ua; }
+  if(e.mando){ b|=ub; e.nunchuk=unk; e.mplus=ump; e.mpNuevo=mpN; e.mx=ux; e.my=uy; e.dir=ud; e.acc=ua; }
   if(vib>0){ vib--; WPADControlMotor((WPADChan)canal,vib>0?TRUE:FALSE); }
   VPADStatus v; VPADReadError ve; if(VPADRead(VPAD_CHAN_0,&v,1,&ve)>0&&ve==VPAD_READ_SUCCESS){ uint32_t h=v.hold; uint32_t c=0;
     if(h&VPAD_BUTTON_A)c|=B_A; if(h&(VPAD_BUTTON_B|VPAD_BUTTON_ZL))c|=B_B; if(h&VPAD_BUTTON_L)c|=B_A; if(h&VPAD_BUTTON_PLUS)c|=B_MAS; if(h&VPAD_BUTTON_MINUS)c|=B_MENOS; if(h&VPAD_BUTTON_ZR)c|=B_C; if(h&VPAD_BUTTON_R)c|=B_Z; if(h&VPAD_BUTTON_X)c|=B_1; if(h&VPAD_BUTTON_Y)c|=B_2;

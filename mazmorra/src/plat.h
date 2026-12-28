@@ -11,7 +11,7 @@ struct Entrada{
   M3 dir=id3(); v3 acc={0,0,0};  // lectura cruda del MotionPlus
   float ex=0,ey=0; bool hayEx=false; // palanca derecha del GamePad: espada de repuesto
   v3 hoja={0,.5f,-.85f}; bool hayHoja=false; // el robot de pruebas pone la hoja a mano
-  float giroBot=0; float irx=0,iry=0; bool ir=false; // puntero de la barra de sensores
+  float giroBot=0; int ext=0,modo=0; bool mpNuevo=false; float irx=0,iry=0; bool ir=false; // puntero de la barra de sensores
   float px=0,py=0,pz=0;       // mapa con el propio GamePad
 };
 bool pIni(); void pFin();

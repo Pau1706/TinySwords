@@ -236,6 +236,7 @@ static void juego(float dt0){
   if(!(en.b&B_Z)&&(en.p&B_ABA)) J.yaw=angd(J.yaw+PI);
   if(!(en.b&B_Z)&&(en.p&B_ARR)&&J.frasco>0&&J.vida<J.vmax&&J.beb<=0){ J.beb=.95f; suena("bebe",.8f); } if(J.beb>0){ J.beb-=dt; if(J.beb<=0){ J.frasco--; J.vida=fminf(J.vmax,J.vida+5); suena("cura"); } }
   if(en.p&B_MENOS){ A0=en.dir; yawIR=0; letr("Espada recentrada",1.2f); }
+  if(en.mpNuevo&&PG.tiempo>3) letr("Apunta a la tele y pulsa el botón menos",4);
   interactua(); if(est!=JUEGO) return;
   static bool usoA=false; if(en.p&B_A) usoA=cercano>=0; if(!(en.b&B_A)) usoA=false; bool e=(en.b&B_A)&&!usoA&&(J.it&1)&&!J.llevaC&&J.rt<=0&&J.beb<=0; if(e){ if(J.esc<.2f) J.tesc=0; J.esc=fminf(1,J.esc+dt*9); J.tesc+=dt; } else J.esc=fmaxf(0,J.esc-dt*7);
   mueveJ(dt); if(est!=JUEGO) return; leeHoja(dt0); acPaso(dt0); if(est!=JUEGO) return; ataca(); camposActualiza();
